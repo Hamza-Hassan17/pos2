@@ -1082,6 +1082,7 @@ class Pos extends MY_Controller
 
     public function suggestions()
     {
+        $rows = [];
         $term = $this->tec->parse_scale_barcode($this->input->get('term', true));
         if (is_array($term)) {
             $bqty   = $term['weight'] ?? null;

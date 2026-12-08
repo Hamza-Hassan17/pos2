@@ -8,6 +8,14 @@
     <?= $Settings->rtl ? '<link href="' . $assets . 'dist/css/rtl.css" rel="stylesheet" />' : ''; ?>
     <script src="<?= $assets ?>plugins/jQuery/jQuery-2.1.4.min.js"></script>
     <style>
+    #posTable .pos-price {
+      height: auto;
+      padding: 1px 4px;
+    }
+    #posTable .rquantity::placeholder {
+      color: #555;
+      opacity: 1;
+    }
     @media print {
       html, body, .pos, .modal, .modal-dialog {
         min-width: 200px !important;
@@ -359,8 +367,11 @@
                                         <div class="form-group" style="margin-bottom:5px;">
                                             <input type="text" name="hold_ref" value="<?= $reference_note; ?>" id="hold_ref" class="form-control kb-text" placeholder="<?=lang('reference_note')?>" />
                                         </div>
-                                        <div class="form-group" style="margin-bottom:5px;">
+                                        <div class="form-group input-group" style="margin-bottom:5px;">
                                             <input type="text" name="code" id="add_item" class="form-control" placeholder="<?=lang('search__scan')?>" />
+                                            <span class="input-group-btn">
+                                                <button type="button" id="pos-subtract-quantity" class="btn btn-default" aria-pressed="false"><?= lang('pos_subtract_quantity'); ?></button>
+                                            </span>
                                         </div>
                                     </div>
                                     <div id="printhead" class="print">
@@ -1076,6 +1087,9 @@
     lang['value'] = '<?= lang('value'); ?>';
     lang['balance'] = '<?= lang('balance'); ?>';
     lang['unexpected_value'] = '<?= lang('unexpected_value'); ?>';
+    lang['pos_item_not_in_cart'] = <?= json_encode(lang('pos_item_not_in_cart')); ?>;
+    lang['pos_quantity_delta'] = <?= json_encode(html_escape(lang('pos_quantity_delta'))); ?>;
+    lang['pos_unit_price'] = <?= json_encode(html_escape(lang('unit_price'))); ?>;
     lang['inclusive'] = '<?= lang('inclusive'); ?>';
     lang['exclusive'] = '<?= lang('exclusive'); ?>';
     lang['total'] = '<?= lang('total'); ?>';
@@ -1283,7 +1297,7 @@
 
                     <script src="<?= $assets ?>dist/js/libraries.min.js" type="text/javascript"></script>
                     <script src="<?= $assets ?>dist/js/scripts.min.js" type="text/javascript"></script>
-                    <script src="<?= $assets ?>dist/js/pos.min.js" type="text/javascript"></script>
+                    <script src="<?= $assets ?>dist/js/pos.min.js?v=<?= filemtime(FCPATH . 'themes/default/assets/dist/js/pos.min.js'); ?>" type="text/javascript"></script>
                     <?php if ($Settings->remote_printing != 1 && $Settings->print_img) { ?>
                     <script src="<?= $assets ?>dist/js/htmlimg.js"></script>
                     <?php } ?>

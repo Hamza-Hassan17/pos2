@@ -1,3 +1,34 @@
+var subtractQuantity = false;
+
+function parseCartNumber(value) {
+  var input = String(value).trim();
+  return /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(input) ? Number(input.replace(',', '.')) : NaN;
+}
+
+function updateCartQuantity(itemId, amount) {
+  var item = spositems[itemId];
+  var quantity = Number(item.row.qty) + (subtractQuantity ? -amount : amount);
+  if (!isFinite(amount) || amount < 0.0001 || !isFinite(quantity) || quantity >= 100000000000) {
+    bootbox.alert(lang.unexpected_value);
+    return false;
+  }
+  quantity = formatDecimal(quantity, 4);
+  if (quantity < 0) {
+    bootbox.alert(lang.unexpected_value);
+    return false;
+  }
+  if (quantity === 0) {
+    $('#posTable tbody tr').filter(function () {
+      return $(this).attr('data-item-id') === String(itemId);
+    }).find('.posdel').trigger('click');
+    return true;
+  }
+  item.row.qty = quantity;
+  store('spositems', JSON.stringify(spositems));
+  loadItems();
+  return true;
+}
+
 function add_invoice_item(item) {
   if (count == 1) {
     spositems = {};
@@ -7,13 +38,19 @@ function add_invoice_item(item) {
   }
 
   var item_id = Settings.item_addition == 1 ? item.item_id : item.id;
-  if (spositems[item_id]) {
-    spositems[item_id].id = item.id;
-    spositems[item_id].row.qty = parseFloat(spositems[item_id].row.qty) + parseFloat(item.row.qty || 1);
-  } else {
-    spositems[item_id] = item;
+  var matchingId = Object.keys(spositems).reverse().find(function (key) {
+    return String(spositems[key].row.id) === String(item.row.id);
+  });
+  if (matchingId !== undefined) {
+    updateCartQuantity(matchingId, Number(item.row.qty || 1));
+    return true;
+  }
+  if (subtractQuantity) {
+    bootbox.alert(lang.pos_item_not_in_cart);
+    return true;
   }
 
+  spositems[item_id] = item;
   store('spositems', JSON.stringify(spositems));
   loadItems();
   return true;
@@ -139,7 +176,6 @@ function loadItems() {
         ' (' +
         item_code +
         ')</span></button></td>';
-      // <input class="rprice" name="net_price[]" type="hidden" id="price_' + row_no + '" value="' + formatDecimal(item_price) + '">
       tr_html +=
         '<td class="text-right"><input class="realuprice" name="real_unit_price[]" type="hidden" value="' +
         item.row.real_unit_price +
@@ -147,23 +183,17 @@ function loadItems() {
         row_no +
         '" value="' +
         ds +
-        '"><span class="text-right sprice" id="sprice_' +
-        row_no +
-        '">' +
-        formatMoney(parseFloat(net_price) + parseFloat(pr_tax_val)) +
-        '</span></td>';
+        '"><input class="form-control input-sm kb-pad text-right pos-price" type="text" inputmode="decimal"' +
+        ' aria-label="' + lang.pos_unit_price + '" onClick="this.select();" value="' +
+        unit_price.toFixed(Math.max(Settings.decimals, (String(unit_price).split('.')[1] || '').length)) +
+        '"></td>';
       tr_html +=
         '<td><input name="item_was_ordered[]" type="hidden" class="riwo" value="' +
         item_was_ordered +
-        '"><input class="form-control input-qty kb-pad text-center rquantity" name="quantity[]" type="text" value="' +
-        formatDecimal(item_qty) +
-        '" data-id="' +
-        row_no +
-        '" data-item="' +
-        item_id +
-        '" id="quantity_' +
-        row_no +
-        '" onClick="this.select();"></td>';
+        '"><input name="quantity[]" type="hidden" value="' + item_qty +
+        '"><input class="form-control input-qty kb-pad text-center rquantity" type="text" inputmode="decimal"' +
+        ' placeholder="' + item_qty + '" title="' + lang.pos_quantity_delta + '"' +
+        ' aria-label="' + lang.pos_quantity_delta + ' (' + item_qty + ')"></td>';
       tr_html +=
         '<td class="text-right"><span class="text-right ssubtotal" id="subtotal_' +
         row_no +
@@ -465,12 +495,13 @@ $(document).ready(function () {
     ============================= */
   $(document).on('click', '#editItem', function () {
     var item_id = $('#item_id').val();
-    var price = parseFloat($('#nPrice').val());
-    if (!is_valid_discount($('#nDiscount').val())) {
+    var price = parseCartNumber($('#nPrice').val());
+    var quantity = parseCartNumber($('#nQuantity').val());
+    if (!isFinite(price) || !isFinite(quantity) || quantity <= 0 || !is_valid_discount($('#nDiscount').val())) {
       bootbox.alert(lang.unexpected_value);
       return false;
     }
-    (spositems[item_id].row.qty = parseFloat($('#nQuantity').val())),
+    (spositems[item_id].row.qty = quantity),
       (spositems[item_id].row.real_unit_price = price),
       (spositems[item_id].row.comment = $('#nComment').val()),
       (spositems[item_id].row.discount = $('#nDiscount').val() ? $('#nDiscount').val() : '0'),
@@ -484,17 +515,39 @@ $(document).ready(function () {
   /* =============================
     Row quantity change
     ============================= */
-  $(document).on('change', '.rquantity', function () {
-    var row = $(this).closest('tr');
-    if (!is_numeric($(this).val()) || $(this).val() == 0) {
-      loadItems();
-      bootbox.alert(lang.unexpected_value);
-      return false;
+  $('#pos-subtract-quantity').on('click', function () {
+    subtractQuantity = !subtractQuantity;
+    $(this).attr('aria-pressed', subtractQuantity).toggleClass('btn-danger', subtractQuantity)
+      .toggleClass('btn-default', !subtractQuantity);
+    $('#add_item').focus();
+  });
+
+  $('#posTable').on('keydown', '.rquantity, .pos-price', function (event) {
+    if (event.which === 13) {
+      event.preventDefault();
+      this.blur();
+      if (!$('.bootbox').length) $('#add_item').focus();
     }
-    var new_qty = parseFloat($(this).val()),
-      item_id = row.attr('data-item-id');
-    spositems[item_id].row.qty = new_qty;
-    localStorage.setItem('spositems', JSON.stringify(spositems));
+  });
+
+  $('#posTable').on('change', '.rquantity', function () {
+    var value = $(this).val();
+    $(this).val('');
+    if (value.trim() !== '') {
+      updateCartQuantity($(this).closest('tr').attr('data-item-id'), parseCartNumber(value));
+    }
+  });
+
+  $('#posTable').on('change', '.pos-price', function () {
+    var row = $(this).closest('tr');
+    var price = parseCartNumber($(this).val());
+    if (!isFinite(price)) {
+      $(this).val(row.find('.realuprice').val());
+      bootbox.alert(lang.unexpected_value);
+      return;
+    }
+    spositems[row.attr('data-item-id')].row.real_unit_price = price;
+    store('spositems', JSON.stringify(spositems));
     loadItems();
   });
 
