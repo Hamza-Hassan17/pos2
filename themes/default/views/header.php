@@ -242,6 +242,7 @@
                         <li class="divider"></li>
                         <?php if ($this->db->dbdriver != 'sqlite3') { ?>
                         <li id="settings_backups"><a href="<?= site_url('settings/backups'); ?>"><i class="fa fa-circle-o"></i> <?= lang('backups'); ?></a></li>
+                        <li id="settings_reset_data"><a href="<?= site_url('settings/reset_data'); ?>"><i class="fa fa-circle-o"></i> <?= lang('reset_data'); ?></a></li>
                         <?php } ?>
                         <!-- <li id="settings_updates"><a href="<?= site_url('settings/updates'); ?>"><i class="fa fa-circle-o"></i> <?= lang('updates'); ?></a></li> -->
                     </ul>

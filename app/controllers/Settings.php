@@ -183,6 +183,33 @@ class Settings extends MY_Controller
         $this->page_construct('settings/backups', $this->data, $meta);
     }
 
+    public function reset_data()
+    {
+        if (DEMO) {
+            show_error(lang('disabled_in_demo'), 403);
+        }
+
+        if ($this->input->method() === 'post') {
+            $scope = $this->input->post('scope');
+            if (!in_array($scope, ['products', 'invoices', 'both'], true) || $this->input->post('confirmation') !== 'DELETE') {
+                $this->session->set_flashdata('error', lang('reset_data_confirmation_error'));
+            } elseif ($this->settings_model->resetData($scope)) {
+                $this->session->set_flashdata('message', lang('reset_data_done_' . $scope));
+            } else {
+                $this->session->set_flashdata('error', lang('reset_data_failed'));
+            }
+            redirect('settings/reset_data');
+        }
+
+        $title = lang('reset_data');
+        $this->data['page_title'] = $title;
+        $meta = ['page_title' => $title, 'bc' => [
+            ['link' => site_url('settings'), 'page' => lang('settings')],
+            ['link' => '#', 'page' => $title],
+        ]];
+        $this->page_construct('settings/reset_data', $this->data, $meta);
+    }
+
     public function delete_backup($zipfile)
     {
         if (DEMO) {

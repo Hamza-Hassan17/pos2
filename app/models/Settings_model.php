@@ -10,6 +10,54 @@ class Settings_model extends CI_Model
         parent::__construct();
     }
 
+    public function resetData($scope)
+    {
+        if (!in_array($scope, ['products', 'invoices', 'both'], true)) {
+            return false;
+        }
+
+        $products = $scope !== 'invoices';
+        $invoices = $scope !== 'products';
+        $debug = $this->db->db_debug;
+        $this->db->db_debug = false;
+        try {
+            if (!$this->db->trans_begin()) {
+                return false;
+            }
+
+            if ($invoices) {
+                $this->db->where('sale_id IS NOT NULL', null, false)->delete('payments');
+                $this->db->empty_table('sale_items');
+                $this->db->empty_table('sales');
+            }
+
+            if ($products) {
+                if (!$invoices) {
+                    $saleItems = $this->db->dbprefix('sale_items');
+                    $catalog = $this->db->dbprefix('products');
+                    $this->db->query("UPDATE `{$saleItems}` AS line JOIN `{$catalog}` AS product ON product.id = line.product_id
+                        SET line.product_code = COALESCE(line.product_code, LEFT(product.code, 50)),
+                            line.product_name = COALESCE(line.product_name, LEFT(product.name, 50))
+                        WHERE line.product_code IS NULL OR line.product_name IS NULL");
+                }
+                foreach (['suspended_items', 'suspended_sales', 'combo_items', 'product_store_qty', 'products'] as $table) {
+                    $this->db->empty_table($table);
+                }
+            }
+
+            if ($this->db->trans_status() && $this->db->trans_commit()) {
+                return true;
+            }
+        } catch (Throwable $exception) {
+            log_message('error', 'Data reset failed: ' . $exception->getMessage());
+        } finally {
+            $this->db->db_debug = $debug;
+        }
+
+        $this->db->trans_rollback();
+        return false;
+    }
+
     public function addPrinter($data = [])
     {
         if ($this->db->insert('printers', $data)) {
