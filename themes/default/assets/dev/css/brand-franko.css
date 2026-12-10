@@ -1,0 +1,79 @@
+:root {
+  --franko-ink: #1f1f1f;
+  --franko-rust: #a84f31;
+  --franko-leather: #a85635;
+  --franko-tan: #c98b4d;
+  --franko-soft: #ece8e7;
+  --franko-white: #fff;
+}
+
+body.skin-blue .main-header .navbar,
+body.skin-blue .main-header li.user-header {
+  background-color: var(--franko-ink);
+}
+
+body.skin-blue .main-header .logo,
+body.skin-blue .main-header .logo:hover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--franko-white);
+  color: var(--franko-ink);
+}
+
+.brand-logo .logo-lg img {
+  display: block;
+  width: 190px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.brand-logo .logo-mini img {
+  display: block;
+  width: 36px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.login-page .login-logo img {
+  width: min(310px, 100%);
+  height: auto;
+}
+
+body.skin-blue .btn-primary,
+body.skin-blue .btn-info,
+body.skin-blue .label-primary,
+body.skin-blue .label-info,
+body.skin-blue .bg-blue,
+body.skin-blue .bg-light-blue {
+  background-color: var(--franko-rust) !important;
+  border-color: var(--franko-rust) !important;
+}
+
+body.skin-blue a,
+body.skin-blue .text-light-blue {
+  color: var(--franko-rust);
+}
+
+body.skin-blue .form-control:focus,
+body.skin-blue .select2-container--default.select2-container--focus .select2-selection--single {
+  border-color: var(--franko-rust);
+  box-shadow: 0 0 0 1px var(--franko-rust);
+}
+
+body.skin-blue .box.box-primary,
+body.skin-blue .box.box-info,
+body.skin-blue .nav-tabs-custom > .nav-tabs > li.active {
+  border-top-color: var(--franko-rust);
+}
+
+.pos .brand-logo .logo-mini img {
+  width: 32px;
+}
+
+@media (max-width: 767px) {
+  .brand-logo .logo-lg img {
+    width: 150px;
+  }
+}

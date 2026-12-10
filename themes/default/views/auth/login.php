@@ -9,12 +9,13 @@
     <?php } ?>
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=yes" name="viewport">
     <link href="<?= $assets ?>dist/css/styles.css" rel="stylesheet" type="text/css" />
+    <link href="<?= $assets ?>dev/css/brand-franko.css" rel="stylesheet" type="text/css" />
     <?= $Settings->rtl ? '<link href="'.$assets.'dist/css/rtl.css" rel="stylesheet" />' : ''; ?>
 </head>
 <body class="login-page login-page-<?= $Settings->theme_style; ?> rtl rtl-inv">
     <div class="login-box">
         <div class="login-logo">
-            <a href="<?=base_url();?>"><?= $Settings->site_name == 'SimplePOS' ? 'Simple<b>POS</b>' : '<img src="'.base_url('uploads/'.$Settings->logo).'" alt="'.$Settings->site_name.'" />'; ?></a>
+            <a href="<?=base_url();?>"><img src="<?= base_url('uploads/logo-franko.png'); ?>" alt="Franko Shop" /></a>
         </div>
         <div class="login-box-body">
             <?php if ($error)  { ?>

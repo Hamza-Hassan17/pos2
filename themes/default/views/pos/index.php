@@ -5,6 +5,7 @@
     <title><?= $page_title . ' | ' . $Settings->site_name; ?></title>
     <link rel="shortcut icon" href="<?= $assets ?>images/icon.png"/>
     <link href="<?= $assets ?>dist/css/styles.css" rel="stylesheet" type="text/css" />
+    <link href="<?= $assets ?>dev/css/brand-franko.css" rel="stylesheet" type="text/css" />
     <?= $Settings->rtl ? '<link href="' . $assets . 'dist/css/rtl.css" rel="stylesheet" />' : ''; ?>
     <script src="<?= $assets ?>plugins/jQuery/jQuery-2.1.4.min.js"></script>
     <style>
@@ -28,14 +29,9 @@
     <div class="wrapper rtl rtl-inv">
 
         <header class="main-header">
-            <a href="<?= site_url(); ?>" class="logo">
-                <?php if ($store) { ?>
-                <span class="logo-mini"><?= $store->code; ?></span>
-                <span class="logo-lg"><?= $store->name == 'SimplePOS' ? 'Simple<b>POS</b>' : $store->name; ?></span>
-                <?php } else { ?>
-                <span class="logo-mini">POS</span>
-                <span class="logo-lg"><?= $Settings->site_name == 'SimplePOS' ? 'Simple<b>POS</b>' : $Settings->site_name; ?></span>
-                <?php } ?>
+            <a href="<?= site_url(); ?>" class="logo brand-logo" aria-label="Franko Shop">
+                <span class="logo-lg"><img src="<?= base_url('uploads/logo-franko.png'); ?>" alt="Franko Shop"></span>
+                <span class="logo-mini"><img src="<?= base_url('uploads/logo-franko.png'); ?>" alt="Franko Shop"></span>
             </a>
             <nav class="navbar navbar-static-top" role="navigation">
                 <ul class="nav navbar-nav pull-left">
@@ -529,6 +525,8 @@
                     <div id="category-sidebar-menu">
                         <ul class="control-sidebar-menu">
                             <?php
+                            echo '<li><a href="#" class="category' . ($Settings->default_category === 'all' ? ' active' : '') . '" id="all">';
+                            echo '<i class="menu-icon fa fa-th bg-blue"></i><div class="menu-info"><h4 class="control-sidebar-subheading">' . lang('products') . '</h4><p>' . lang('all_products') . '</p></div></a></li>';
                             foreach ($categories as $category) {
                                 echo '<li><a href="#" class="category' . ($category->id == $Settings->default_category ? ' active' : '') . '" id="' . $category->id . '">';
                                 if ($category->image) {
@@ -1027,7 +1025,7 @@
         $('#mm_<?=$m?>').addClass('active');
         $('#<?=$m?>_<?=$v?>').addClass('active');
     });
-    var pro_limit = <?=$Settings->pro_limit?>, java_applet = 0, count = 1, total = 0, an = 1, p_page = 0, page = 0, cat_id = <?=$Settings->default_category?>, tcp = <?=$tcp?>;
+    var pro_limit = <?=$Settings->pro_limit?>, java_applet = 0, count = 1, total = 0, an = 1, p_page = 0, page = 0, cat_id = <?=json_encode($Settings->default_category === 'all' ? 'all' : (int) $Settings->default_category)?>, tcp = <?=$tcp?>;
     var gtotal = 0, order_discount = 0, order_tax = 0, protect_delete = <?= ($Admin) ? 0 : ($Settings->pin_code ? 1 : 0); ?>;
     var order_data = {}, bill_data = {};
     var csrf_hash = '<?= $this->security->get_csrf_hash(); ?>';

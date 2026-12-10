@@ -6,6 +6,7 @@
     <link rel="shortcut icon" href="<?= $assets ?>images/icon.png"/>
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
     <link href="<?= $assets ?>dist/css/styles.css" rel="stylesheet" type="text/css" />
+    <link href="<?= $assets ?>dev/css/brand-franko.css" rel="stylesheet" type="text/css" />
     <?= $Settings->rtl ? '<link href="' . $assets . 'dist/css/rtl.css" rel="stylesheet" />' : ''; ?>
     <script src="<?= $assets ?>plugins/jQuery/jQuery-2.1.4.min.js"></script>
     <style>
@@ -21,14 +22,9 @@
 <div class="wrapper rtl rtl-inv">
 
     <header class="main-header">
-        <a href="<?= site_url(); ?>" class="logo">
-            <?php if ($store) { ?>
-            <span class="logo-mini"><?= $store->code; ?></span>
-            <span class="logo-lg"><?= $store->name == 'SimplePOS' ? 'Simple<b>POS</b>' : $store->name; ?></span>
-            <?php } else { ?>
-            <span class="logo-mini">POS</span>
-            <span class="logo-lg"><?= $Settings->site_name == 'SimplePOS' ? 'Simple<b>POS</b>' : $Settings->site_name; ?></span>
-            <?php } ?>
+        <a href="<?= site_url(); ?>" class="logo brand-logo" aria-label="Franko Shop">
+            <span class="logo-lg"><img src="<?= base_url('uploads/logo-franko.png'); ?>" alt="Franko Shop"></span>
+            <span class="logo-mini"><img src="<?= base_url('uploads/logo-franko.png'); ?>" alt="Franko Shop"></span>
         </a>
         <nav class="navbar navbar-static-top" role="navigation">
             <a href="#" class="sidebar-toggle" data-toggle="offcanvas" role="button">
