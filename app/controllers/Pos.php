@@ -25,6 +25,9 @@ class Pos extends MY_Controller
         } elseif (!$category_id) {
             $category_id = $this->Settings->default_category;
         }
+        if ($category_id === 'all') {
+            $category_id = 'all';
+        }
         if ($this->input->get('per_page') == 'n') {
             $page = 0;
         } else {
@@ -46,7 +49,7 @@ class Pos extends MY_Controller
                     if ($count < 10) {
                         $count = '0' . ($count / 100) * 100;
                     }
-                    if ($category_id < 10) {
+                    if ($category_id !== 'all' && $category_id < 10) {
                         $category_id = '0' . ($category_id / 100) * 100;
                     }
                     $prods .= '<button type="button" data-name="' . $product->name . '" id="product-' . $category_id . $count . "\" type=\"button\" value='" . $product->code . "' class=\"btn btn-name btn-default btn-flat product\">" . $product->name . '</button>';
@@ -58,7 +61,7 @@ class Pos extends MY_Controller
                     if ($count < 10) {
                         $count = '0' . ($count / 100) * 100;
                     }
-                    if ($category_id < 10) {
+                    if ($category_id !== 'all' && $category_id < 10) {
                         $category_id = '0' . ($category_id / 100) * 100;
                     }
                     $prods .= '<button type="button" data-name="' . $product->name . '" id="product-' . $category_id . $count . "\" type=\"button\" value='" . $product->code . "' class=\"btn btn-img btn-flat product\"><img src=\"" . base_url() . 'uploads/thumbs/' . $product->image . '" alt="' . $product->name . '" style="width: 110px; height: 110px;"></button>';
@@ -70,7 +73,7 @@ class Pos extends MY_Controller
                     if ($count < 10) {
                         $count = '0' . ($count / 100) * 100;
                     }
-                    if ($category_id < 10) {
+                    if ($category_id !== 'all' && $category_id < 10) {
                         $category_id = '0' . ($category_id / 100) * 100;
                     }
                     $prods .= '<button type="button" data-name="' . $product->name . '" id="product-' . $category_id . $count . "\" type=\"button\" value='" . $product->code . "' class=\"btn btn-both btn-flat product\"><span class=\"bg-img\"><img src=\"" . base_url() . 'uploads/thumbs/' . $product->image . '" alt="' . $product->name . '" style="width: 100px; height: 100px;"></span><span><span>' . $product->name . '</span></span></button>';

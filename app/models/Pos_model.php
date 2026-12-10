@@ -96,7 +96,7 @@ class Pos_model extends CI_Model
     public function fetch_products($category_id, $limit, $start)
     {
         $this->db->limit($limit, $start);
-        if ($category_id) {
+        if ($category_id && $category_id !== 'all') {
             $this->db->where('category_id', $category_id);
         }
         $this->db->order_by('code', 'asc');
@@ -622,7 +622,7 @@ class Pos_model extends CI_Model
 
     public function products_count($category_id)
     {
-        if ($category_id) {
+        if ($category_id && $category_id !== 'all') {
             $this->db->where('category_id', $category_id);
         }
         return $this->db->count_all_results('products');
