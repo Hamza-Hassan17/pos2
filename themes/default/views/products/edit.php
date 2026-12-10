@@ -129,6 +129,19 @@
                                     </div>
                                 </div>
                                 <?php } ?>
+                                <?php if (!empty($customers)) { ?>
+                                <div class="well well-sm">
+                                    <h4><?= lang('customer_prices'); ?></h4>
+                                    <?php foreach ($customers as $customer) {
+                                        $cprice = isset($customer_prices[(string) $customer->id]) ? $this->tec->formatDecimal($customer_prices[(string) $customer->id]) : '';
+                                    ?>
+                                    <div class="form-group">
+                                        <label for="customer_price_<?= $customer->id; ?>"><?= html_escape($customer->name); ?> <?= lang('price'); ?></label>
+                                        <?= form_input('customer_price[' . $customer->id . ']', set_value('customer_price[' . $customer->id . ']', $cprice), 'class="form-control tip" id="customer_price_' . $customer->id . '" placeholder="' . lang('optional') . '"'); ?>
+                                    </div>
+                                    <?php } ?>
+                                </div>
+                                <?php } ?>
                             </div>
                         </div>
                         <div class="form-group">

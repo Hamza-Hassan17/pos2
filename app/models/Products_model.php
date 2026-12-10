@@ -49,7 +49,7 @@ class Products_model extends CI_Model
     }
 
 
-    public function addProduct($data, $store_quantities, $items = [])
+    public function addProduct($data, $store_quantities, $items = [], $customer_prices = [])
     {
         if ($this->db->insert('products', $data)) {
             $product_id = $this->db->insert_id();
@@ -65,6 +65,9 @@ class Products_model extends CI_Model
                     $this->db->insert('combo_items', $item);
                 }
             }
+            if (!empty($customer_prices)) {
+                $this->setCustomerPrices($product_id, $customer_prices);
+            }
             return true;
         }
         return false;
@@ -73,9 +76,39 @@ class Products_model extends CI_Model
     public function deleteProduct($id)
     {
         if ($this->db->delete('products', ['id' => $id])) {
+            $this->db->delete('product_store_qty', ['product_id' => $id]);
+            if ($this->db->table_exists('product_customer_prices')) {
+                $this->db->delete('product_customer_prices', ['product_id' => $id]);
+            }
             return true;
         }
         return false;
+    }
+
+    public function getCustomerPrices($product_id)
+    {
+        return $this->site->getProductCustomerPrices($product_id);
+    }
+
+    public function setCustomerPrices($product_id, $customer_prices = [])
+    {
+        $product_id = (int) $product_id;
+        if ($product_id <= 0) {
+            return false;
+        }
+        $this->site->ensureCustomerPricesTable();
+        $this->db->delete('product_customer_prices', ['product_id' => $product_id]);
+        foreach ((array) $customer_prices as $customer_id => $price) {
+            $cid = (int) $customer_id;
+            if ($cid > 0 && $price !== '' && $price !== null && is_numeric($price)) {
+                $this->db->insert('product_customer_prices', [
+                    'product_id'  => $product_id,
+                    'customer_id' => $cid,
+                    'price'       => $price,
+                ]);
+            }
+        }
+        return true;
     }
 
     public function fetch_products($limit, $start = null, $category_id = null)
@@ -200,7 +233,7 @@ class Products_model extends CI_Model
         return false;
     }
 
-    public function updateProduct($id, $data = [], $store_quantities = [], $items = [], $photo = null)
+    public function updateProduct($id, $data = [], $store_quantities = [], $items = [], $photo = null, $customer_prices = null)
     {
         if ($photo) {
             $data['image'] = $photo;
@@ -218,6 +251,9 @@ class Products_model extends CI_Model
                     $item['product_id'] = $id;
                     $this->db->insert('combo_items', $item);
                 }
+            }
+            if ($customer_prices !== null) {
+                $this->setCustomerPrices($id, $customer_prices);
             }
             return true;
         }

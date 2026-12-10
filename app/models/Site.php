@@ -3,9 +3,85 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class Site extends CI_Model
 {
+    private $customerPricesTableReady = false;
+
     public function __construct()
     {
         parent::__construct();
+    }
+
+    public function ensureCustomerPricesTable()
+    {
+        if ($this->customerPricesTableReady) {
+            return true;
+        }
+        if (!$this->db->table_exists('product_customer_prices')) {
+            $table = $this->db->dbprefix('product_customer_prices');
+            $this->db->query("CREATE TABLE IF NOT EXISTS `{$table}` (
+                `id` int(11) NOT NULL AUTO_INCREMENT,
+                `product_id` int(11) NOT NULL,
+                `customer_id` int(11) NOT NULL,
+                `price` decimal(25,4) NOT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `product_customer` (`product_id`, `customer_id`),
+                KEY `product_id` (`product_id`),
+                KEY `customer_id` (`customer_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci");
+        }
+        $this->customerPricesTableReady = true;
+        return true;
+    }
+
+    public function getProductCustomerPrices($product_id)
+    {
+        $product_id = (int) $product_id;
+        if ($product_id <= 0) {
+            return [];
+        }
+        $this->ensureCustomerPricesTable();
+        $q = $this->db->get_where('product_customer_prices', ['product_id' => $product_id]);
+        $prices = [];
+        if ($q && $q->num_rows() > 0) {
+            foreach ($q->result() as $row) {
+                $prices[(string) $row->customer_id] = (float) $row->price;
+            }
+        }
+        return $prices;
+    }
+
+    public function getProductsCustomerPrices($product_ids = [])
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $product_ids))));
+        if (empty($ids)) {
+            return [];
+        }
+        $this->ensureCustomerPricesTable();
+        $this->db->where_in('product_id', $ids);
+        $q = $this->db->get('product_customer_prices');
+        $map = [];
+        if ($q && $q->num_rows() > 0) {
+            foreach ($q->result() as $row) {
+                $map[(int) $row->product_id][(string) $row->customer_id] = (float) $row->price;
+            }
+        }
+        return $map;
+    }
+
+    public function resolveProductPrice($product, $customer_id = null, $customer_prices = null)
+    {
+        $base_price = (isset($product->store_price) && (float) $product->store_price > 0)
+            ? (float) $product->store_price
+            : (float) $product->price;
+        if ($customer_id) {
+            if ($customer_prices === null) {
+                $customer_prices = $this->getProductCustomerPrices($product->id);
+            }
+            $key = (string) (int) $customer_id;
+            if (array_key_exists($key, $customer_prices)) {
+                return (float) $customer_prices[$key];
+            }
+        }
+        return $base_price;
     }
 
     public function getAllCategories()

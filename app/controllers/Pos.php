@@ -228,18 +228,50 @@ class Pos extends MY_Controller
         }
     }
 
+    public function customer_prices()
+    {
+        $customer_id = (int) ($this->input->get('customer_id') ?: $this->Settings->default_customer);
+        $raw_ids     = (string) $this->input->get('product_ids');
+        $product_ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $raw_ids)))));
+        $result      = [];
+        if (!empty($product_ids)) {
+            $customer_prices_map = $this->site->getProductsCustomerPrices($product_ids);
+            foreach ($product_ids as $pid) {
+                $product = $this->site->getProductByID($pid);
+                if (!$product) {
+                    continue;
+                }
+                $base_price      = (isset($product->store_price) && (float) $product->store_price > 0) ? (float) $product->store_price : (float) $product->price;
+                $cprices         = isset($customer_prices_map[$pid]) ? $customer_prices_map[$pid] : [];
+                $resolved_price  = $this->site->resolveProductPrice($product, $customer_id, $cprices);
+                $result[(string) $pid] = [
+                    'price'           => $resolved_price,
+                    'base_price'      => $base_price,
+                    'customer_prices' => $cprices,
+                ];
+            }
+        }
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
     public function get_product($code = null)
     {
         if ($this->input->get('code')) {
             $code = $this->input->get('code');
         }
+        $customer_id = (int) ($this->input->get('customer_id') ?: $this->Settings->default_customer);
         $combo_items = false;
         if ($product = $this->pos_model->getProductByCode($code)) {
             unset($product->cost, $product->details);
+            $base_price               = $product->store_price > 0 ? (float) $product->store_price : (float) $product->price;
+            $customer_prices          = $this->site->getProductCustomerPrices($product->id);
             $product->qty             = 1;
             $product->comment         = '';
             $product->discount        = '0';
-            $product->price           = $product->store_price > 0 ? $product->store_price : $product->price;
+            $product->base_price      = $base_price;
+            $product->customer_prices = $customer_prices;
+            $product->price           = $this->site->resolveProductPrice($product, $customer_id, $customer_prices);
             $product->real_unit_price = $product->price;
             $product->unit_price      = $product->tax ? ($product->price + (($product->price * $product->tax) / 100)) : $product->price;
             if ($product->type == 'combo') {
@@ -595,6 +627,8 @@ class Pos extends MY_Controller
                         $row->name = $item->product_name;
                         $row->tax  = 0;
                     }
+                    $row->base_price      = isset($row->store_price) && (float) $row->store_price > 0 ? (float) $row->store_price : (isset($row->price) ? (float) $row->price : 0);
+                    $row->customer_prices = !empty($row->id) ? $this->site->getProductCustomerPrices($row->id) : [];
                     $row->price           = $item->net_unit_price + ($item->item_discount / $item->quantity);
                     $row->unit_price      = $item->unit_price     + ($item->item_discount / $item->quantity)     + ($item->item_tax / $item->quantity);
                     $row->real_unit_price = $item->real_unit_price;
@@ -623,6 +657,8 @@ class Pos extends MY_Controller
                     if (!$row) {
                         $row = json_decode('{}');
                     }
+                    $row->base_price      = isset($row->store_price) && (float) $row->store_price > 0 ? (float) $row->store_price : (isset($row->price) ? (float) $row->price : 0);
+                    $row->customer_prices = !empty($row->id) ? $this->site->getProductCustomerPrices($row->id) : [];
                     $row->price           = $item->net_unit_price;
                     $row->unit_price      = $item->unit_price;
                     $row->real_unit_price = $item->real_unit_price;
@@ -1099,13 +1135,23 @@ class Pos extends MY_Controller
             $term   = $this->input->get('term', true);
             $rows   = $this->pos_model->getProductNames($term);
         }
+        $customer_id = (int) ($this->input->get('customer_id') ?: $this->Settings->default_customer);
         if ($rows) {
+            $product_ids = [];
+            foreach ($rows as $row) {
+                $product_ids[] = $row->id;
+            }
+            $customer_prices_map = $this->site->getProductsCustomerPrices($product_ids);
             foreach ($rows as $row) {
                 unset($row->cost, $row->details);
-                $row->qty             = $bqty ?: ($bprice ? $bprice / $row->price : 1);
+                $base_price           = $row->store_price > 0 ? (float) $row->store_price : (float) $row->price;
+                $cprices              = isset($customer_prices_map[(int) $row->id]) ? $customer_prices_map[(int) $row->id] : [];
+                $row->base_price      = $base_price;
+                $row->customer_prices = $cprices;
+                $row->price           = $this->site->resolveProductPrice($row, $customer_id, $cprices);
+                $row->qty             = $bqty ?: ($bprice && $row->price > 0 ? $bprice / $row->price : 1);
                 $row->comment         = '';
                 $row->discount        = '0';
-                $row->price           = $row->store_price > 0 ? $row->store_price : $row->price;
                 $row->real_unit_price = $row->price;
                 $row->unit_price      = $row->tax ? ($row->price + (($row->price * $row->tax) / 100)) : $row->price;
                 $combo_items          = false;

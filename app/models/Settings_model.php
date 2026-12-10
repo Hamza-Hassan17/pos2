@@ -40,7 +40,12 @@ class Settings_model extends CI_Model
                             line.product_name = COALESCE(line.product_name, LEFT(product.name, 50))
                         WHERE line.product_code IS NULL OR line.product_name IS NULL");
                 }
-                foreach (['suspended_items', 'suspended_sales', 'combo_items', 'product_store_qty', 'products'] as $table) {
+                $productTables = ['suspended_items', 'suspended_sales', 'combo_items', 'product_store_qty'];
+                if ($this->db->table_exists('product_customer_prices')) {
+                    $productTables[] = 'product_customer_prices';
+                }
+                $productTables[] = 'products';
+                foreach ($productTables as $table) {
                     $this->db->empty_table($table);
                 }
             }

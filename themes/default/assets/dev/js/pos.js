@@ -29,6 +29,67 @@ function updateCartQuantity(itemId, amount) {
   return true;
 }
 
+function applyCustomerPricesToCart(customerId) {
+  if (!get('spositems')) {
+    return;
+  }
+  spositems = JSON.parse(get('spositems'));
+  var cid = String(customerId || '');
+  var missingIds = [];
+  var changed = false;
+
+  $.each(spositems, function (key, item) {
+    if (!item || !item.row || !Number(item.row.id)) {
+      return;
+    }
+    if (item.row.customer_prices && typeof item.row.customer_prices === 'object') {
+      var nextPrice = Object.prototype.hasOwnProperty.call(item.row.customer_prices, cid)
+        ? parseFloat(item.row.customer_prices[cid])
+        : parseFloat(item.row.base_price !== undefined ? item.row.base_price : item.row.real_unit_price);
+      if (isFinite(nextPrice)) {
+        item.row.price = nextPrice;
+        item.row.real_unit_price = nextPrice;
+        changed = true;
+      }
+    } else {
+      missingIds.push(item.row.id);
+    }
+  });
+
+  if (missingIds.length > 0) {
+    $.ajax({
+      type: 'get',
+      url: base_url + 'pos/customer_prices',
+      data: { customer_id: cid, product_ids: missingIds.join(',') },
+      dataType: 'json',
+      success: function (data) {
+        if (data && typeof data === 'object') {
+          $.each(spositems, function (key, item) {
+            if (!item || !item.row || !Number(item.row.id)) {
+              return;
+            }
+            var info = data[String(item.row.id)];
+            if (info) {
+              item.row.base_price = parseFloat(info.base_price);
+              item.row.customer_prices = info.customer_prices || {};
+              item.row.price = parseFloat(info.price);
+              item.row.real_unit_price = parseFloat(info.price);
+              changed = true;
+            }
+          });
+        }
+        if (changed) {
+          store('spositems', JSON.stringify(spositems));
+          loadItems();
+        }
+      },
+    });
+  } else if (changed) {
+    store('spositems', JSON.stringify(spositems));
+    loadItems();
+  }
+}
+
 function add_invoice_item(item) {
   if (count == 1) {
     spositems = {};
@@ -810,6 +871,7 @@ $(document).ready(function () {
     $.ajax({
       type: 'get',
       url: base_url + 'pos/get_product/' + code,
+      data: { customer_id: $('#spos_customer').val() },
       dataType: 'json',
       success: function (data) {
         if (data !== null) {
@@ -890,7 +952,20 @@ $(document).ready(function () {
   });
 
   $('#add_item').autocomplete({
-    source: base_url + 'pos/suggestions',
+    source: function (request, response) {
+      $.ajax({
+        type: 'get',
+        url: base_url + 'pos/suggestions',
+        dataType: 'json',
+        data: {
+          term: request.term,
+          customer_id: $('#spos_customer').val(),
+        },
+        success: function (data) {
+          response(data);
+        },
+      });
+    },
     minLength: 1,
     autoFocus: false,
     delay: 200,
@@ -1335,6 +1410,7 @@ $(document).ready(function () {
   }
   $('#spos_customer').change(function (e) {
     store('spos_customer', $(this).val());
+    applyCustomerPricesToCart($(this).val());
   });
   if ((spos_customer = get('spos_customer'))) {
     $('#spos_customer').select2('val', spos_customer);

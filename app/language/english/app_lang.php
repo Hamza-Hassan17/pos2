@@ -461,6 +461,7 @@ $lang['reset_data_done_products']             = 'Products were deleted.';
 $lang['reset_data_done_invoices']             = 'Invoices were deleted.';
 $lang['reset_data_done_both']                 = 'Products and invoices were deleted.';
 $lang['all_products']                         = 'All Products';
+$lang['customer_prices']                      = 'Customer Prices';
 $lang['sale_saved_to_opened_bill']            = 'Order successfully save to opened bills';
 $lang['invoice']                              = 'Invoice';
 $lang['enable_java_applet']                   = 'Enable QZ Tray';

@@ -32,6 +32,19 @@ class Products extends MY_Controller
         $this->form_validation->set_rules('product_tax', lang('product_tax'), 'required|is_numeric');
         $this->form_validation->set_rules('alert_quantity', lang('alert_quantity'), 'is_numeric');
 
+        $customers = $this->site->getAllCustomers() ?: [];
+        $posted_customer_prices = $this->input->post('customer_price');
+        $customer_prices = [];
+        if (is_array($posted_customer_prices)) {
+            foreach ($customers as $customer) {
+                $cid = (string) $customer->id;
+                if (isset($posted_customer_prices[$cid]) && trim($posted_customer_prices[$cid]) !== '') {
+                    $this->form_validation->set_rules('customer_price[' . $cid . ']', $customer->name . ' ' . lang('price'), 'trim|is_numeric');
+                    $customer_prices[$customer->id] = trim($posted_customer_prices[$cid]);
+                }
+            }
+        }
+
         if ($this->form_validation->run() == true) {
             $data = [
                 'type'              => $this->input->post('type'),
@@ -118,13 +131,14 @@ class Products extends MY_Controller
             // $this->tec->print_arrays($data, $items);
         }
 
-        if ($this->form_validation->run() == true && $this->products_model->addProduct($data, $store_quantities, $items)) {
+        if ($this->form_validation->run() == true && $this->products_model->addProduct($data, $store_quantities, $items, $customer_prices)) {
             $this->session->set_flashdata('message', lang('product_added'));
             redirect('products');
         } else {
             $this->data['error']      = (validation_errors() ? validation_errors() : $this->session->flashdata('error'));
             $this->data['stores']     = $this->site->getAllStores();
             $this->data['categories'] = $this->site->getAllCategories();
+            $this->data['customers']  = $customers;
             $this->data['page_title'] = lang('add_product');
             $bc                       = [['link' => site_url('products'), 'page' => lang('products')], ['link' => '#', 'page' => lang('add_product')]];
             $meta                     = ['page_title' => lang('add_product'), 'bc' => $bc];
@@ -185,6 +199,19 @@ class Products extends MY_Controller
         $this->form_validation->set_rules('cost', lang('product_cost'), 'required|is_numeric');
         $this->form_validation->set_rules('product_tax', lang('product_tax'), 'required|is_numeric');
         $this->form_validation->set_rules('alert_quantity', lang('alert_quantity'), 'is_numeric');
+
+        $customers = $this->site->getAllCustomers() ?: [];
+        $posted_customer_prices = $this->input->post('customer_price');
+        $customer_prices = [];
+        if (is_array($posted_customer_prices)) {
+            foreach ($customers as $customer) {
+                $cid = (string) $customer->id;
+                if (isset($posted_customer_prices[$cid]) && trim($posted_customer_prices[$cid]) !== '') {
+                    $this->form_validation->set_rules('customer_price[' . $cid . ']', $customer->name . ' ' . lang('price'), 'trim|is_numeric');
+                    $customer_prices[$customer->id] = trim($posted_customer_prices[$cid]);
+                }
+            }
+        }
 
         if ($this->form_validation->run() == true) {
             $data = [
@@ -273,7 +300,7 @@ class Products extends MY_Controller
             }
         }
 
-        if ($this->form_validation->run() == true && $this->products_model->updateProduct($id, $data, $store_quantities, $items, $photo)) {
+        if ($this->form_validation->run() == true && $this->products_model->updateProduct($id, $data, $store_quantities, $items, $photo, $customer_prices)) {
             $this->session->set_flashdata('message', lang('product_updated'));
             redirect('products');
         } else {
@@ -292,6 +319,8 @@ class Products extends MY_Controller
             $this->data['stores']            = $this->site->getAllStores();
             $this->data['stores_quantities'] = $this->Settings->multi_store ? $this->products_model->getStoresQuantity($id) : $this->products_model->getStoreQuantity($id);
             $this->data['categories']        = $this->site->getAllCategories();
+            $this->data['customers']         = $customers;
+            $this->data['customer_prices']   = $this->products_model->getCustomerPrices($id);
             $this->data['page_title']        = lang('edit_product');
             $bc                              = [['link' => site_url('products'), 'page' => lang('products')], ['link' => '#', 'page' => lang('edit_product')]];
             $meta                            = ['page_title' => lang('edit_product'), 'bc' => $bc];
