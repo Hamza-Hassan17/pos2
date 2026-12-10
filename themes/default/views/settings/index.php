@@ -133,6 +133,7 @@
                                 <div class="form-group">
                                     <?= lang('default_category', 'default_category') ?>
                                     <?php
+                                    $ct['all'] = lang('all_products');
                                     $ct[0] = lang('select') . ' ' . lang('default_category');
                                     foreach ($categories as $catrgory) {
                                         $ct[$catrgory->id] = $catrgory->name;
