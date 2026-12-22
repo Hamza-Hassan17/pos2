@@ -17,6 +17,18 @@
       color: #555;
       opacity: 1;
     }
+    #posTable tr.qty-multi > td {
+      background-color: #fff3cd !important;
+    }
+    #posTable tr.qty-multi .rquantity {
+      background-color: #ffda6a;
+      border-color: #e0a800;
+      font-weight: bold;
+    }
+    #posTable tr.qty-multi .rquantity::placeholder {
+      color: #000;
+      font-weight: bold;
+    }
     @media print {
       html, body, .pos, .modal, .modal-dialog {
         min-width: 200px !important;

@@ -465,6 +465,7 @@ $lang['reset_data_done_both']                 = 'Products and invoices were dele
 $lang['all_products']                         = 'All Products';
 $lang['customer_prices']                      = 'Customer Prices';
 $lang['receipt_no']                           = 'Receipt No';
+$lang['invoice_no']                           = 'Invoice No';
 $lang['payment_method']                       = 'Payment Method';
 $lang['print_without_price']                  = 'Print without price';
 $lang['sale_saved_to_opened_bill']            = 'Order successfully save to opened bills';

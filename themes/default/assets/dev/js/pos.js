@@ -39,7 +39,7 @@ function applyCustomerPricesToCart(customerId) {
   var changed = false;
 
   $.each(spositems, function (key, item) {
-    if (!item || !item.row || !Number(item.row.id)) {
+    if (!item || !item.row || !Number(item.row.id) || item.row.manual_price) {
       return;
     }
     if (item.row.customer_prices && typeof item.row.customer_prices === 'object') {
@@ -98,10 +98,24 @@ function add_invoice_item(item) {
     return;
   }
 
-  var item_id = Settings.item_addition == 1 ? item.item_id : item.id;
-  var matchingId = Object.keys(spositems).reverse().find(function (key) {
-    return String(spositems[key].row.id) === String(item.row.id);
+  var incomingPrice = formatDecimal(parseFloat(item.row.real_unit_price), 4);
+  var keys = Object.keys(spositems).reverse();
+  var matchingId = keys.find(function (key) {
+    var existing = spositems[key];
+    if (!existing || !existing.row) {
+      return false;
+    }
+    return (
+      String(existing.row.id) === String(item.row.id) &&
+      formatDecimal(parseFloat(existing.row.real_unit_price), 4) === incomingPrice
+    );
   });
+  if (matchingId === undefined && subtractQuantity) {
+    matchingId = keys.find(function (key) {
+      var existing = spositems[key];
+      return existing && existing.row && String(existing.row.id) === String(item.row.id);
+    });
+  }
   if (matchingId !== undefined) {
     updateCartQuantity(matchingId, Number(item.row.qty || 1));
     return true;
@@ -111,6 +125,11 @@ function add_invoice_item(item) {
     return true;
   }
 
+  var item_id = String(item.id || new Date().getTime());
+  while (Object.prototype.hasOwnProperty.call(spositems, item_id)) {
+    item_id = item_id + '_' + Math.floor(Math.random() * 1000);
+  }
+  item.id = item_id;
   spositems[item_id] = item;
   store('spositems', JSON.stringify(spositems));
   loadItems();
@@ -162,7 +181,7 @@ function loadItems() {
 
     var sortable = [];
     for (var id in spositems) {
-      sortable.push([spositems[id].id, spositems[id]]);
+      sortable.push([spositems[id].id, spositems[id], id]);
     }
     sortable.sort(function (a, b) {
       return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
@@ -171,7 +190,7 @@ function loadItems() {
 
     $.each(sortable, function () {
       var item = this[1];
-      var item_id = Settings.item_addition == 1 ? item.item_id : item.id;
+      var item_id = this[2];
       spositems[item_id] = item;
 
       var product_id = item.row.id,
@@ -215,7 +234,7 @@ function loadItems() {
       }
       product_tax += formatDecimal(pr_tax_val * item_qty, 4);
 
-      var row_no = new Date().getTime();
+      var row_no = new Date().getTime() + '_' + an;
       var newTr = $('<tr id="' + row_no + '" class="' + item_id + '" data-item-id="' + item_id + '" data-id="' + item.row.id + '"></tr>');
       tr_html =
         '<td><input name="product_id[]" type="hidden" class="rid" value="' +
@@ -263,6 +282,9 @@ function loadItems() {
         '</span></td>';
       tr_html += '<td class="text-center"><i class="fa fa-trash-o tip pointer posdel" id="' + row_no + '" title="Remove"></i></td>';
       newTr.html(tr_html);
+      if (parseFloat(item_qty) > 1) {
+        newTr.addClass('qty-multi');
+      }
       newTr.prependTo('#posTable');
       total += formatDecimal((parseFloat(net_price) + parseFloat(pr_tax_val)) * parseFloat(item_qty), 4);
       count += parseFloat(item_qty);
@@ -562,6 +584,9 @@ $(document).ready(function () {
       bootbox.alert(lang.unexpected_value);
       return false;
     }
+    if (formatDecimal(parseFloat(spositems[item_id].row.real_unit_price), 4) !== formatDecimal(price, 4)) {
+      spositems[item_id].row.manual_price = true;
+    }
     (spositems[item_id].row.qty = quantity),
       (spositems[item_id].row.real_unit_price = price),
       (spositems[item_id].row.comment = $('#nComment').val()),
@@ -607,7 +632,9 @@ $(document).ready(function () {
       bootbox.alert(lang.unexpected_value);
       return;
     }
-    spositems[row.attr('data-item-id')].row.real_unit_price = price;
+    var itemKey = row.attr('data-item-id');
+    spositems[itemKey].row.real_unit_price = price;
+    spositems[itemKey].row.manual_price = true;
     store('spositems', JSON.stringify(spositems));
     loadItems();
   });

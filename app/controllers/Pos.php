@@ -634,7 +634,7 @@ class Pos extends MY_Controller
                     $row->comment         = $item->comment;
                     $row->ordered         = $item->quantity;
                     $combo_items          = false;
-                    $ri                   = $this->Settings->item_addition ? $row->id : $c;
+                    $ri                   = $c;
                     $pr[$ri]              = ['id' => $c, 'item_id' => $row->id, 'label' => $row->name . ' (' . $row->code . ')', 'row' => $row, 'combo_items' => $combo_items];
                     $c++;
                 }
@@ -670,7 +670,7 @@ class Pos extends MY_Controller
                             $combo_item->quantity += ($combo_item->qty * $item->quantity);
                         }
                     }
-                    $ri      = $this->Settings->item_addition ? $row->id : $c;
+                    $ri      = $c;
                     $pr[$ri] = ['id' => $c, 'item_id' => $row->id, 'label' => $row->name . ' (' . $row->code . ')', 'row' => $row, 'combo_items' => $combo_items];
                     $c++;
                 }

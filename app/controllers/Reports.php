@@ -235,11 +235,13 @@ class Reports extends MY_Controller
         $end_date   = $this->input->get('end_date') ? $this->input->get('end_date') : null;
         $user       = $this->input->get('user') ? $this->input->get('user') : null;
         $paid_by    = $this->input->get('paid_by') ? $this->input->get('paid_by') : null;
+        $product    = $this->input->get('product') ? (int) $this->input->get('product') : null;
 
-        $sales    = $this->db->dbprefix('sales');
-        $users    = $this->db->dbprefix('users');
-        $payments = $this->db->dbprefix('payments');
-        $payExpr  = "COALESCE(NULLIF({$sales}.paid_by, ''), pay.payment_method, '')";
+        $sales     = $this->db->dbprefix('sales');
+        $users     = $this->db->dbprefix('users');
+        $payments  = $this->db->dbprefix('payments');
+        $saleItems = $this->db->dbprefix('sale_items');
+        $payExpr   = "COALESCE(NULLIF({$sales}.paid_by, ''), pay.payment_method, '')";
 
         $this->load->library('datatables');
         $this->datatables
@@ -258,6 +260,9 @@ class Reports extends MY_Controller
         }
         if ($paid_by) {
             $this->datatables->where("FIND_IN_SET(" . $this->db->escape($paid_by) . ", REPLACE({$payExpr}, ', ', ',')) >", 0, false);
+        }
+        if ($product) {
+            $this->datatables->where("EXISTS (SELECT 1 FROM {$saleItems} si WHERE si.sale_id = {$sales}.id AND si.product_id = {$product})", null, false);
         }
         if ($start_date) {
             $this->datatables->where("{$sales}.date >=", $start_date);
@@ -280,6 +285,7 @@ class Reports extends MY_Controller
         $this->data['error']      = (validation_errors() ? validation_errors() : $this->session->flashdata('error'));
         $this->data['customers']  = $this->reports_model->getAllCustomers();
         $this->data['users']      = $this->reports_model->getAllStaff();
+        $this->data['products']   = $this->reports_model->getAllProducts();
         $this->data['page_title'] = $this->lang->line('sales_report');
         $bc                       = [['link' => '#', 'page' => lang('reports')], ['link' => '#', 'page' => lang('sales_report')]];
         $meta                     = ['page_title' => lang('sales_report'), 'bc' => $bc];

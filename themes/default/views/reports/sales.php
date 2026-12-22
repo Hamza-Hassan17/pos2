@@ -12,6 +12,9 @@ if ($this->input->post('user')){
 if ($this->input->post('paid_by')){
     $v .= "&paid_by=".$this->input->post('paid_by');
 }
+if ($this->input->post('product')){
+    $v .= "&product=".$this->input->post('product');
+}
 if ($this->input->post('start_date')){
     $v .= "&start_date=".$this->input->post('start_date');
 }
@@ -181,6 +184,20 @@ if ($this->input->post('end_date')) {
                                         ?>
                                     </div>
                                 </div>
+                                <div class="col-sm-3">
+                                    <div class="form-group">
+                                        <label class="control-label" for="product"><?= lang("product"); ?></label>
+                                        <?php
+                                        $pr_opts = ['' => lang('select') . ' ' . lang('product')];
+                                        if (!empty($products)) {
+                                            foreach ($products as $prod) {
+                                                $pr_opts[$prod->id] = $prod->name . ' (' . $prod->code . ')';
+                                            }
+                                        }
+                                        echo form_dropdown('product', $pr_opts, (isset($_POST['product']) ? $_POST['product'] : ''), 'class="form-control select2" id="product" style="width:100%;"');
+                                        ?>
+                                    </div>
+                                </div>
 
                                 <div class="col-sm-3">
                                     <div class="form-group">
@@ -208,7 +225,7 @@ if ($this->input->post('end_date')) {
                                 <table id="SLRData" class="table table-striped table-bordered table-condensed table-hover">
                                     <thead>
                                         <tr class="active">
-                                            <th style="max-width:60px;"><?= lang("receipt_no"); ?></th>
+                                            <th style="min-width:90px; white-space:nowrap;"><?= lang("invoice_no"); ?></th>
                                             <th class="col-sm-2"><?= lang("date"); ?></th>
                                             <th class="col-sm-1"><?= lang("customer"); ?></th>
                                             <th class="col-sm-2"><?= lang("sales_person"); ?></th>
@@ -229,7 +246,7 @@ if ($this->input->post('end_date')) {
                                     </tbody>
                                     <tfoot>
                                         <tr class="active">
-                                            <th style="max-width:60px;"><input type="text" class="text_filter" placeholder="[<?= lang('receipt_no'); ?>]"></th>
+                                            <th style="min-width:90px;"><input type="text" class="text_filter" placeholder="[<?= lang('invoice_no'); ?>]"></th>
                                             <th class="col-sm-2"><span class="datepickercon"><input type="text" class="text_filter datepicker" placeholder="[<?= lang('date'); ?>]"></span></th>
                                             <th class="col-sm-1"><input type="text" class="text_filter" placeholder="[<?= lang('customer'); ?>]"></th>
                                             <th class="col-sm-2"><input type="text" class="text_filter" placeholder="[<?= lang('sales_person'); ?>]"></th>
