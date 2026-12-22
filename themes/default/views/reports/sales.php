@@ -9,6 +9,9 @@ if ($this->input->post('customer')){
 if ($this->input->post('user')){
     $v .= "&user=".$this->input->post('user');
 }
+if ($this->input->post('paid_by')){
+    $v .= "&paid_by=".$this->input->post('paid_by');
+}
 if ($this->input->post('start_date')){
     $v .= "&start_date=".$this->input->post('start_date');
 }
@@ -36,23 +39,40 @@ if ($this->input->post('end_date')) {
             }
         }
 
+        function paymentMethod(x) {
+            if (!x) {
+                return '';
+            }
+            var map = {
+                'cash': '<?= lang('cash'); ?>',
+                'CC': '<?= lang('card'); ?>',
+                'credit': '<?= lang('credit'); ?>'
+            };
+            return String(x).split(',').map(function(p) {
+                var key = $.trim(p);
+                return map[key] ? map[key] : key;
+            }).join(', ');
+        }
+
         var table = $('#SLRData').DataTable({
 
             'ajax' : { url: '<?=site_url('reports/get_sales/'. $v);?>', type: 'POST', "data": function ( d ) {
                 d.<?=$this->security->get_csrf_token_name();?> = "<?=$this->security->get_csrf_hash()?>";
             }},
             "buttons": [
-            { extend: 'copyHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ] } },
-            { extend: 'excelHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ] } },
-            { extend: 'csvHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ] } },
+            { extend: 'copyHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] } },
+            { extend: 'excelHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] } },
+            { extend: 'csvHtml5', 'footer': true, exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] } },
             { extend: 'pdfHtml5', orientation: 'landscape', pageSize: 'A4', 'footer': true,
-            exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 ] } },
+            exportOptions: { columns: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 ] } },
             { extend: 'colvis', text: 'Columns'},
             ],
             "columns": [
-            { "data": "id", "visible": false },
+            { "data": "id" },
             { "data": "date", "render": hrld },
             { "data": "customer_name" },
+            { "data": "sales_person" },
+            { "data": "paid_by", "render": paymentMethod },
             { "data": "total", "render": currencyFormat },
             { "data": "total_tax", "render": currencyFormat },
             { "data": "total_discount", "render": currencyFormat },
@@ -63,12 +83,12 @@ if ($this->input->post('end_date')) {
             ],
             "footerCallback": function (  tfoot, data, start, end, display ) {
                 var api = this.api(), data;
-                $(api.column(3).footer()).html( cf(api.column(3).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
-                $(api.column(4).footer()).html( cf(api.column(4).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
                 $(api.column(5).footer()).html( cf(api.column(5).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
                 $(api.column(6).footer()).html( cf(api.column(6).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
                 $(api.column(7).footer()).html( cf(api.column(7).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
                 $(api.column(8).footer()).html( cf(api.column(8).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
+                $(api.column(9).footer()).html( cf(api.column(9).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
+                $(api.column(10).footer()).html( cf(api.column(10).data().reduce( function (a, b) { return pf(a) + pf(b); }, 0)) );
             }
 
         });
@@ -149,6 +169,21 @@ if ($this->input->post('end_date')) {
 
                                 <div class="col-sm-3">
                                     <div class="form-group">
+                                        <label class="control-label" for="paid_by"><?= lang("payment_method"); ?></label>
+                                        <?php
+                                        $pm = [
+                                            ''       => lang('all'),
+                                            'cash'   => lang('cash'),
+                                            'CC'     => lang('card'),
+                                            'credit' => lang('credit'),
+                                        ];
+                                        echo form_dropdown('paid_by', $pm, (isset($_POST['paid_by']) ? $_POST['paid_by'] : ''), 'class="form-control select2" id="paid_by" style="width:100%;"');
+                                        ?>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <div class="form-group">
                                         <label class="control-label" for="start_date"><?= lang("start_date"); ?></label>
                                         <?= form_input('start_date', set_value('start_date'), 'class="form-control datetimepicker" id="start_date"');?>
                                     </div>
@@ -173,13 +208,15 @@ if ($this->input->post('end_date')) {
                                 <table id="SLRData" class="table table-striped table-bordered table-condensed table-hover">
                                     <thead>
                                         <tr class="active">
-                                            <th style="max-width:30px;"><?= lang("id"); ?></th>
+                                            <th style="max-width:60px;"><?= lang("receipt_no"); ?></th>
                                             <th class="col-sm-2"><?= lang("date"); ?></th>
-                                            <th class="col-sm-2"><?= lang("customer"); ?></th>
+                                            <th class="col-sm-1"><?= lang("customer"); ?></th>
+                                            <th class="col-sm-2"><?= lang("sales_person"); ?></th>
+                                            <th class="col-sm-1"><?= lang("payment_method"); ?></th>
                                             <th class="col-sm-1"><?= lang("total"); ?></th>
                                             <th class="col-sm-1"><?= lang("tax"); ?></th>
                                             <th class="col-sm-1"><?= lang("discount"); ?></th>
-                                            <th class="col-sm-2"><?= lang("grand_total"); ?></th>
+                                            <th class="col-sm-1"><?= lang("grand_total"); ?></th>
                                             <th class="col-sm-1"><?= lang("paid"); ?></th>
                                             <th class="col-sm-1"><?= lang("balance"); ?></th>
                                             <th class="col-sm-1"><?= lang("status"); ?></th>
@@ -187,18 +224,27 @@ if ($this->input->post('end_date')) {
                                     </thead>
                                     <tbody>
                                         <tr>
-                                            <td colspan="10" class="dataTables_empty"><?= lang('loading_data_from_server'); ?></td>
+                                            <td colspan="12" class="dataTables_empty"><?= lang('loading_data_from_server'); ?></td>
                                         </tr>
                                     </tbody>
                                     <tfoot>
                                         <tr class="active">
-                                            <th style="max-width:30px;"><input type="text" class="text_filter" placeholder="[<?= lang('id'); ?>]"></th>
+                                            <th style="max-width:60px;"><input type="text" class="text_filter" placeholder="[<?= lang('receipt_no'); ?>]"></th>
                                             <th class="col-sm-2"><span class="datepickercon"><input type="text" class="text_filter datepicker" placeholder="[<?= lang('date'); ?>]"></span></th>
-                                            <th class="col-sm-2"><input type="text" class="text_filter" placeholder="[<?= lang('customer'); ?>]"></th>
+                                            <th class="col-sm-1"><input type="text" class="text_filter" placeholder="[<?= lang('customer'); ?>]"></th>
+                                            <th class="col-sm-2"><input type="text" class="text_filter" placeholder="[<?= lang('sales_person'); ?>]"></th>
+                                            <th class="col-sm-1">
+                                                <select class="select2 select_filter">
+                                                    <option value=""><?= lang("all"); ?></option>
+                                                    <option value="cash"><?= lang("cash"); ?></option>
+                                                    <option value="CC"><?= lang("card"); ?></option>
+                                                    <option value="credit"><?= lang("credit"); ?></option>
+                                                </select>
+                                            </th>
                                             <th class="col-sm-1"><?= lang("total"); ?></th>
                                             <th class="col-sm-1"><?= lang("tax"); ?></th>
                                             <th class="col-sm-1"><?= lang("discount"); ?></th>
-                                            <th class="col-sm-2"><?= lang("grand_total"); ?></th>
+                                            <th class="col-sm-1"><?= lang("grand_total"); ?></th>
                                             <th class="col-sm-1"><?= lang("paid"); ?></th>
                                             <th class="col-sm-1"><?= lang("balance"); ?></th>
                                             <th class="col-sm-1">
@@ -206,7 +252,7 @@ if ($this->input->post('end_date')) {
                                             </th>
                                         </tr>
                                         <tr>
-                                            <td colspan="10" class="p0"><input type="text" class="form-control b0" name="search_table" id="search_table" placeholder="<?= lang('type_hit_enter'); ?>" style="width:100%;"></td>
+                                            <td colspan="12" class="p0"><input type="text" class="form-control b0" name="search_table" id="search_table" placeholder="<?= lang('type_hit_enter'); ?>" style="width:100%;"></td>
                                         </tr>
                                     </tfoot>
                                 </table>

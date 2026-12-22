@@ -51,81 +51,17 @@
                                     <select name="paid_by" id="paid_by" class="form-control paid_by select2" style="width:100%"
                                     required="required">
                                     <option value="cash"><?= lang("cash"); ?></option>
-                                    <option value="CC"><?= lang("cc"); ?></option>
-                                    <option value="Cheque"><?= lang("cheque"); ?></option>
-                                    <option value="gift_card"><?= lang("gift_card"); ?></option>
-                                    <?= isset($Settings->stripe) ? '<option value="stripe">' . lang("stripe") . '</option>' : ''; ?>
-                                    <option value="other"><?= lang("other"); ?></option>
+                                    <option value="CC"><?= lang("card"); ?></option>
+                                    <option value="credit"><?= lang("credit"); ?></option>
                                 </select>
                             </div>
                         </div>
 
                     </div>
                     <div class="clearfix"></div>
-                    <div class="form-group gc" style="display: none;">
-                        <?= lang("gift_card_no", "gift_card_no"); ?>
-                        <input name="gift_card_no" type="text" id="gift_card_no" class="pa form-control kb-pad"/>
-
-                        <div id="gc_details"></div>
-                    </div>
-                    <div class="pcc" style="display:none;">
-                        <div class="form-group">
-                            <input type="text" id="swipe" class="form-control swipe swipe_input"
-                            placeholder="<?= lang('focus_swipe_here') ?>"/>
-                        </div>
-                        <div class="row">
-                            <div class="col-sm-6">
-                                <div class="form-group">
-                                    <input name="pcc_no" type="text" id="pcc_no" class="form-control"
-                                    placeholder="<?= lang('cc_no') ?>"/>
-                                </div>
-                            </div>
-                            <div class="col-sm-6">
-                                <div class="form-group">
-
-                                    <input name="pcc_holder" type="text" id="pcc_holder" class="form-control"
-                                    placeholder="<?= lang('cc_holder') ?>"/>
-                                </div>
-                            </div>
-                            <div class="col-sm-3">
-                                <div class="form-group">
-                                    <select name="pcc_type" id="pcc_type" class="form-control pcc_type select2" style="width:100%"
-                                    placeholder="<?= lang('card_type') ?>">
-                                    <option value="Visa"><?= lang("Visa"); ?></option>
-                                    <option value="MasterCard"><?= lang("MasterCard"); ?></option>
-                                    <option value="Amex"><?= lang("Amex"); ?></option>
-                                    <option value="Discover"><?= lang("Discover"); ?></option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-sm-3">
-                            <div class="form-group">
-                                <input name="pcc_month" type="text" id="pcc_month" class="form-control"
-                                placeholder="<?= lang('month') ?>"/>
-                            </div>
-                        </div>
-                        <div class="col-sm-3">
-                            <div class="form-group">
-
-                                <input name="pcc_year" type="text" id="pcc_year" class="form-control"
-                                placeholder="<?= lang('year') ?>"/>
-                            </div>
-                        </div>
-                        <div class="col-sm-3">
-                            <div class="form-group">
-                                <input name="pcc_ccv" type="text" id="pcc_cvv2" class="form-control" placeholder="<?= lang('cvv2') ?>" />
-                            </div>
-                        </div>
-                    </div>
                 </div>
-                <div class="pcheque" style="display:none;">
-                    <div class="form-group"><?= lang("cheque_no", "cheque_no"); ?>
-                        <input name="cheque_no" type="text" id="cheque_no" class="form-control cheque_no"/>
-                    </div>
-                </div>
+                <div class="clearfix"></div>
             </div>
-            <div class="clearfix"></div>
-        </div>
 
     </div>
 
@@ -150,39 +86,10 @@
 <script type="text/javascript" charset="UTF-8">
     $(document).ready(function () {
 
-        $('#gift_card_no').inputmask("9999 9999 9999 9999");
         $(document).on('change', '.paid_by', function () {
             var p_val = $(this).val();
-            if (p_val == 'gift_card') {
-                $('.gc').slideDown();
-                $('.ngc').slideUp('fast');
-                setTimeout(function(){ $('#gift_card_no').focus(); }, 10);
-                $('#amount').attr('readonly', true);
-            } else {
-                $('.ngc').slideDown();
-                $('.gc').slideUp('fast');
-                $('#gc_details').html('');
-                $('#amount').attr('readonly', false);
-            }
-            if (p_val == 'cash' || p_val == 'other') {
-                $('.pcash').slideDown();
-                $('.pcheque').slideUp('fast');
-                $('.pcc').slideUp('fast');
+            if (p_val == 'cash') {
                 setTimeout(function(){ $('#amount').focus(); }, 10);
-            } else if (p_val == 'CC' || p_val == 'stripe') {
-                $('.pcc').slideDown();
-                $('.pcheque').slideUp('fast');
-                $('.pcash').slideUp('fast');
-                setTimeout(function(){ $('#swipe').val('').focus(); }, 10);
-            } else if (p_val == 'Cheque') {
-                $('.pcheque').slideDown();
-                $('.pcc').slideUp('fast');
-                $('.pcash').slideUp('fast');
-                setTimeout(function(){ $('#cheque_no').focus(); }, 10);
-            } else {
-                $('.pcheque').hide();
-                $('.pcc').hide();
-                $('.pcash').hide();
             }
         });
 

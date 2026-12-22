@@ -4,10 +4,24 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Site extends CI_Model
 {
     private $customerPricesTableReady = false;
+    private $salesPaidByColumnReady = false;
 
     public function __construct()
     {
         parent::__construct();
+    }
+
+    public function ensureSalesPaidByColumn()
+    {
+        if ($this->salesPaidByColumnReady) {
+            return true;
+        }
+        if (!$this->db->field_exists('paid_by', 'sales')) {
+            $table = $this->db->dbprefix('sales');
+            $this->db->query("ALTER TABLE `{$table}` ADD COLUMN `paid_by` varchar(50) DEFAULT NULL AFTER `status`");
+        }
+        $this->salesPaidByColumnReady = true;
+        return true;
     }
 
     public function ensureCustomerPricesTable()

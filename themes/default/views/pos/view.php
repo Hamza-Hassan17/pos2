@@ -29,10 +29,12 @@ if ($modal) {
                         .table th { background: #f5f5f5; }
                         .table th, .table td { vertical-align: middle !important; }
                         h3 { margin: 5px 0; }
+                        .receipt-top-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
 
                         @media print {
+                            @page { margin: 0; }
                             .no-print { display: none; }
-                            #wrapper { max-width: 480px; width: 100%; min-width: 250px; margin: 0 auto; }
+                            #wrapper { max-width: 480px; width: 100%; min-width: 250px; margin: 0 auto; padding: 10px 8px; }
                             table tfoot { display: table-row-group; }
                         }
                         <?php if ($Settings->rtl) { ?>
@@ -60,24 +62,25 @@ if ($modal) {
                         </div>
                         <div id="receipt-data">
                             <div>
+                                <div class="receipt-top-meta" style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
+                                    <span><?= date('n/j/y, g:i A', strtotime($inv->date)); ?></span>
+                                    <span><?= $page_title . ' ' . lang('no.') . ' ' . $inv->id; ?></span>
+                                </div>
                                 <div style="text-align:center;">
                                     <?php
                                     if ($store) {
-                                        echo '<img src="' . base_url('uploads/' . $store->logo) . '" alt="' . $store->name . '">';
-                                        echo '<p style="text-align:center;">';
-                                        echo '<strong>' . $store->name . '</strong><br>';
-                                        echo $store->address1 . '<br>' . $store->address2;
-                                        echo $store->city . '<br>' . $store->phone;
+                                        echo '<p style="text-align:center; margin-bottom: 8px;">';
+                                        echo '<strong>' . (!empty($store->name) ? $store->name : 'FLW') . '</strong>';
                                         echo '</p>';
-                                        echo '<p>' . nl2br($store->receipt_header) . '</p>';
+                                        if (!empty($store->receipt_header)) {
+                                            echo '<p>' . nl2br($store->receipt_header) . '</p>';
+                                        }
                                     }
                                     ?>
                                 </div>
                                 <p>
                                     <?= lang('date') . ': ' . $this->tec->hrld($inv->date); ?> <br>
                                     <?= lang('sale_no_ref') . ': ' . $inv->id; ?><br>
-                                    <?= lang('customer') . ': ' . $inv->customer_name; ?> <br>
-                                    <?= lang('sales_person') . ': ' . $created_by->first_name . ' ' . $created_by->last_name; ?> <br>
                                 </p>
                                 <div style="clear:both;"></div>
                                 <table class="table table-striped table-condensed">
@@ -161,11 +164,17 @@ if ($modal) {
                                             echo '<td class="text-right">' . lang('amount') . ' :</td><td>' . $this->tec->formatMoney($payment->pos_paid == 0 ? $payment->amount : $payment->pos_paid) . '</td>';
                                             echo '<td class="text-right">' . lang('change') . ' :</td><td>' . ($payment->pos_balance > 0 ? $this->tec->formatMoney($payment->pos_balance) : 0) . '</td>';
                                         }
-                                        if (($payment->paid_by == 'CC' || $payment->paid_by == 'ppp' || $payment->paid_by == 'stripe') && $payment->cc_no) {
+                                        if (($payment->paid_by == 'CC' || $payment->paid_by == 'ppp' || $payment->paid_by == 'stripe')) {
                                             echo '<td class="text-right">' . lang('paid_by') . ' :</td><td>' . lang($payment->paid_by) . '</td>';
-                                            echo '<td class="text-right">' . lang('amount') . ' :</td><td>' . $this->tec->formatMoney($payment->pos_paid) . '</td>';
-                                            echo '<td class="text-right">' . lang('no.') . ' :</td><td>' . 'xxxx xxxx xxxx ' . substr($payment->cc_no, -4) . '</td>';
-                                            echo '<td class="text-right">' . lang('name') . ' :</td><td>' . $payment->cc_holder . '</td>';
+                                            echo '<td class="text-right">' . lang('amount') . ' :</td><td>' . $this->tec->formatMoney($payment->pos_paid == 0 ? $payment->amount : $payment->pos_paid) . '</td>';
+                                            if ($payment->cc_no) {
+                                                echo '<td class="text-right">' . lang('no.') . ' :</td><td>' . 'xxxx xxxx xxxx ' . substr($payment->cc_no, -4) . '</td>';
+                                                echo '<td class="text-right">' . lang('name') . ' :</td><td>' . $payment->cc_holder . '</td>';
+                                            }
+                                        }
+                                        if ($payment->paid_by == 'credit') {
+                                            echo '<td class="text-right">' . lang('paid_by') . ' :</td><td>' . lang('credit') . '</td>';
+                                            echo '<td class="text-right">' . lang('amount') . ' :</td><td>' . $this->tec->formatMoney($payment->amount) . '</td>';
                                         }
                                         if ($payment->paid_by == 'Cheque' || $payment->paid_by == 'cheque' && $payment->cheque_no) {
                                             echo '<td class="text-right">' . lang('paid_by') . ' :</td><td>' . lang($payment->paid_by) . '</td>';
@@ -186,6 +195,11 @@ if ($modal) {
                                         echo '</tr>';
                                     }
                                     echo '</tbody></table>';
+                                } elseif (!empty($inv->paid_by)) {
+                                    echo '<table class="table table-striped table-condensed" style="margin-top:10px;"><tbody><tr>';
+                                    echo '<td class="text-right">' . lang('paid_by') . ' :</td><td>' . lang($inv->paid_by) . '</td>';
+                                    echo '<td class="text-right">' . lang('status') . ' :</td><td>' . lang($inv->status) . '</td>';
+                                    echo '</tr></tbody></table>';
                                 }
 
                                 ?>

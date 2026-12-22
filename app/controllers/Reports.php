@@ -229,30 +229,41 @@ class Reports extends MY_Controller
 
     public function get_sales()
     {
+        $this->site->ensureSalesPaidByColumn();
         $customer   = $this->input->get('customer') ? $this->input->get('customer') : null;
         $start_date = $this->input->get('start_date') ? $this->input->get('start_date') : null;
         $end_date   = $this->input->get('end_date') ? $this->input->get('end_date') : null;
         $user       = $this->input->get('user') ? $this->input->get('user') : null;
+        $paid_by    = $this->input->get('paid_by') ? $this->input->get('paid_by') : null;
+
+        $sales    = $this->db->dbprefix('sales');
+        $users    = $this->db->dbprefix('users');
+        $payments = $this->db->dbprefix('payments');
+        $payExpr  = "COALESCE(NULLIF({$sales}.paid_by, ''), pay.payment_method, '')";
 
         $this->load->library('datatables');
         $this->datatables
-        ->select('id, date, customer_name, total, total_tax, total_discount, grand_total, paid, (grand_total-paid) as balance, status')
-        ->from('sales');
+        ->select("{$sales}.id as id, {$sales}.date as date, {$sales}.customer_name as customer_name, TRIM(CONCAT(COALESCE({$users}.first_name, ''), ' ', COALESCE({$users}.last_name, ''))) as sales_person, {$payExpr} as paid_by, {$sales}.total as total, {$sales}.total_tax as total_tax, {$sales}.total_discount as total_discount, {$sales}.grand_total as grand_total, {$sales}.paid as paid, ({$sales}.grand_total - {$sales}.paid) as balance, {$sales}.status as status", false)
+        ->from('sales')
+        ->join('users', "users.id={$sales}.created_by", 'left')
+        ->join("(SELECT sale_id, GROUP_CONCAT(DISTINCT paid_by SEPARATOR ', ') as payment_method FROM {$payments} GROUP BY sale_id) pay", "pay.sale_id={$sales}.id", 'left');
         if ($this->session->userdata('store_id')) {
-            $this->datatables->where('store_id', $this->session->userdata('store_id'));
+            $this->datatables->where("{$sales}.store_id", $this->session->userdata('store_id'));
         }
-        $this->datatables->unset_column('id');
         if ($customer) {
-            $this->datatables->where('customer_id', $customer);
+            $this->datatables->where("{$sales}.customer_id", $customer);
         }
         if ($user) {
-            $this->datatables->where('created_by', $user);
+            $this->datatables->where("{$sales}.created_by", $user);
+        }
+        if ($paid_by) {
+            $this->datatables->where("FIND_IN_SET(" . $this->db->escape($paid_by) . ", REPLACE({$payExpr}, ', ', ',')) >", 0, false);
         }
         if ($start_date) {
-            $this->datatables->where('date >=', $start_date);
+            $this->datatables->where("{$sales}.date >=", $start_date);
         }
         if ($end_date) {
-            $this->datatables->where('date <=', $end_date);
+            $this->datatables->where("{$sales}.date <=", $end_date);
         }
 
         echo $this->datatables->generate();

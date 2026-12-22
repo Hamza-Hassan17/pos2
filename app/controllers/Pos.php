@@ -481,21 +481,24 @@ class Pos extends MY_Controller
                 $order_tax    = 0;
             }
 
+            $this->site->ensureSalesPaidByColumn();
             $total_tax   = $this->tec->formatDecimal(($product_tax + $order_tax), 4);
             $grand_total = $this->tec->formatDecimal(($total + $total_tax - $order_discount), 4);
-            $paid        = $this->input->post('amount') ? $this->input->post('amount') : 0;
+            $paid_by     = $this->input->post('paid_by') ? $this->input->post('paid_by') : 'cash';
+            if (!in_array($paid_by, ['cash', 'CC', 'credit'], true)) {
+                $paid_by = 'cash';
+            }
+            $paid        = ($paid_by === 'credit') ? 0 : ($this->input->post('amount') ? $this->input->post('amount') : 0);
             $round_total = $this->tec->roundNumber($grand_total, $this->Settings->rounding);
             $rounding    = $this->tec->formatDecimal(($round_total - $grand_total));
-            if (!$suspend && $customer_details->id == 1 && $this->tec->formatDecimal($paid) < $this->tec->formatDecimal($round_total)) {
-                $this->session->set_flashdata('error', lang('select_customer_for_due'));
-                redirect($_SERVER['HTTP_REFERER']);
-            }
             if (!$eid) {
                 $status = 'due';
-                if ($this->tec->formatDecimal($round_total) <= $this->tec->formatDecimal($paid)) {
-                    $status = 'paid';
-                } elseif ($this->tec->formatDecimal($round_total) > $this->tec->formatDecimal($paid) && $paid > 0) {
-                    $status = 'partial';
+                if ($paid_by !== 'credit') {
+                    if ($this->tec->formatDecimal($round_total) <= $this->tec->formatDecimal($paid)) {
+                        $status = 'paid';
+                    } elseif ($this->tec->formatDecimal($round_total) > $this->tec->formatDecimal($paid) && $paid > 0) {
+                        $status = 'partial';
+                    }
                 }
             }
 
@@ -517,6 +520,7 @@ class Pos extends MY_Controller
                 'rounding'          => $rounding,
                 'paid'              => $paid,
                 'status'            => $status,
+                'paid_by'           => $paid_by,
                 'created_by'        => $this->session->userdata('user_id'),
                 'note'              => $note,
                 'hold_ref'          => $this->input->post('hold_ref'),
@@ -526,28 +530,21 @@ class Pos extends MY_Controller
                 $data['store_id'] = $this->session->userdata('store_id');
             }
 
-            if (!$eid && !$suspend && $paid) {
-                if ($this->input->post('paying_gift_card_no')) {
-                    $gc = $this->pos_model->getGiftCardByNO($this->input->post('paying_gift_card_no'));
-                    if (!$gc || $gc->balance < $amount) {
-                        $this->session->set_flashdata('error', lang('incorrect_gift_card'));
-                        redirect('pos');
-                    }
-                }
+            if (!$eid && !$suspend && $paid_by !== 'credit' && $paid > 0) {
                 $amount  = $this->tec->formatDecimal(($paid > $grand_total ? ($paid - $this->input->post('balance_amount')) : $paid), 4);
                 $payment = [
                     'date'        => $date,
                     'amount'      => $amount,
                     'customer_id' => $customer_id,
-                    'paid_by'     => $this->input->post('paid_by'),
-                    'cheque_no'   => $this->input->post('cheque_no'),
-                    'cc_no'       => $this->input->post('cc_no'),
-                    'gc_no'       => $this->input->post('paying_gift_card_no'),
-                    'cc_holder'   => $this->input->post('cc_holder'),
-                    'cc_month'    => $this->input->post('cc_month'),
-                    'cc_year'     => $this->input->post('cc_year'),
-                    'cc_type'     => $this->input->post('cc_type'),
-                    'cc_cvv2'     => $this->input->post('cc_cvv2'),
+                    'paid_by'     => $paid_by,
+                    'cheque_no'   => '',
+                    'cc_no'       => '',
+                    'gc_no'       => '',
+                    'cc_holder'   => '',
+                    'cc_month'    => '',
+                    'cc_year'     => '',
+                    'cc_type'     => '',
+                    'cc_cvv2'     => '',
                     'created_by'  => $this->session->userdata('user_id'),
                     'store_id'    => $this->session->userdata('store_id'),
                     'note'        => $this->input->post('payment_note'),
@@ -564,7 +561,7 @@ class Pos extends MY_Controller
 
         if ($this->form_validation->run() == true && !empty($products)) {
             if ($suspend) {
-                unset($data['status'], $data['rounding']);
+                unset($data['status'], $data['rounding'], $data['paid_by']);
                 if ($this->pos_model->suspendSale($data, $products, $did)) {
                     $this->session->set_userdata('rmspos', 1);
                     $this->session->set_flashdata('message', lang('sale_saved_to_opened_bill'));
@@ -574,7 +571,7 @@ class Pos extends MY_Controller
                     redirect('pos/' . $did);
                 }
             } elseif ($eid) {
-                unset($data['status'], $data['paid']);
+                unset($data['status'], $data['paid'], $data['paid_by']);
                 if (!$this->Admin) {
                     unset($data['date']);
                 }
