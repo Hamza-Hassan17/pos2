@@ -509,11 +509,20 @@ public function import()
             $product_store_qty_data = [];  // Data for `tec_product_store_qty` table
 
             foreach ($final as $csv_pr) {
+                $csv_pr['code']     = trim((string) $csv_pr['code']);
+                $csv_pr['name']     = trim((string) $csv_pr['name']);
+                $csv_pr['cost']     = str_replace(',', '.', trim((string) $csv_pr['cost']));
+                $csv_pr['tax']      = str_replace(',', '.', trim((string) $csv_pr['tax']));
+                $csv_pr['price']    = str_replace(',', '.', trim((string) $csv_pr['price']));
+                $csv_pr['category'] = trim((string) $csv_pr['category']);
+                $csv_pr['store']    = trim((string) $csv_pr['store']);
+                $csv_pr['quantity'] = str_replace(',', '.', trim((string) $csv_pr['quantity']));
+
                 if ($this->products_model->getProductByCode($csv_pr['code'])) {
                     $this->session->set_flashdata('error', lang('check_product_code') . ' (' . $csv_pr['code'] . '). ' . lang('code_already_exist'));
                     redirect('products/import');
                 }
-                if (!is_numeric($csv_pr['tax']) || !is_numeric($csv_pr['quantity']) || !is_numeric($csv_pr['price'])) {
+                if (!is_numeric($csv_pr['cost']) || !is_numeric($csv_pr['tax']) || !is_numeric($csv_pr['quantity']) || !is_numeric($csv_pr['price'])) {
                     $this->session->set_flashdata('error', lang('invalid_numeric_value'));
                     redirect('products/import');
                 }
@@ -529,6 +538,7 @@ public function import()
                     'name'        => $csv_pr['name'],
                     'cost'        => $csv_pr['cost'],
                     'tax'         => $csv_pr['tax'],
+                    'tax_method'  => 0,
                     'price'       => $csv_pr['price'],
                     'category_id' => $category->id,
                 ];

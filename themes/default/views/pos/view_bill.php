@@ -259,6 +259,97 @@
 
 <script type="text/javascript">
     var count = 1, an = 1, product_tax = 0, invoice_tax = 0, total_discount = 0, total = 0;
+    var trCache = { de: {}, en: {} };
+    var trPending = {};
+    var trFailedAt = {};
+
+    (function initTranslationCache() {
+        try {
+            var raw = localStorage.getItem('spos_bill_tr_cache');
+            if (raw) {
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    if (parsed.de && typeof parsed.de === 'object') trCache.de = parsed.de;
+                    if (parsed.en && typeof parsed.en === 'object') trCache.en = parsed.en;
+                }
+            }
+        } catch (e) {}
+    })();
+
+    function saveTranslationCache() {
+        try {
+            localStorage.setItem('spos_bill_tr_cache', JSON.stringify(trCache));
+        } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&#034;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getCachedTranslation(langCode, rawName) {
+        if (!rawName || !trCache[langCode]) return null;
+        return Object.prototype.hasOwnProperty.call(trCache[langCode], rawName) ? trCache[langCode][rawName] : null;
+    }
+
+    function requestTranslations(langCode, names) {
+        var now = Date.now();
+        var toFetch = [];
+        var seen = {};
+        for (var i = 0; i < names.length; i++) {
+            var n = names[i];
+            if (!n || seen[n]) continue;
+            seen[n] = true;
+            if (getCachedTranslation(langCode, n) !== null) continue;
+            var key = langCode + '::' + n;
+            if (trPending[key]) continue;
+            if (trFailedAt[key] && (now - trFailedAt[key]) < 60000) continue;
+            trPending[key] = true;
+            toFetch.push(n);
+            if (toFetch.length >= 15) break;
+        }
+        if (toFetch.length === 0) return;
+
+        $.ajax({
+            type: 'GET',
+            url: base_url + 'pos/translate_items',
+            data: { target: langCode, texts: JSON.stringify(toFetch) },
+            dataType: 'json',
+            timeout: 8000,
+            success: function (res) {
+                var map = (res && res.translations && typeof res.translations === 'object') ? res.translations : {};
+                var updated = false;
+                for (var j = 0; j < toFetch.length; j++) {
+                    var orig = toFetch[j];
+                    var key = langCode + '::' + orig;
+                    delete trPending[key];
+                    if (Object.prototype.hasOwnProperty.call(map, orig) && map[orig]) {
+                        trCache[langCode][orig] = String(map[orig]);
+                        delete trFailedAt[key];
+                        updated = true;
+                    } else {
+                        trFailedAt[key] = Date.now();
+                    }
+                }
+                if (updated) {
+                    saveTranslationCache();
+                    loadItems();
+                }
+            },
+            error: function () {
+                var failTime = Date.now();
+                for (var j = 0; j < toFetch.length; j++) {
+                    var key = langCode + '::' + toFetch[j];
+                    delete trPending[key];
+                    trFailedAt[key] = failTime;
+                }
+            }
+        });
+    }
 
     function getBillLang() {
         var saved = get('spos_bill_lang');
@@ -304,6 +395,7 @@
                 localStorage.setItem('spos_bill_lang', nextLang);
             }
             applyBillLanguage();
+            loadItems();
         });
         applyBillLanguage();
         loadItems();
@@ -375,13 +467,21 @@
             return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
         });
 
+        var langCode = getBillLang();
+        var missingNames = [];
+
         $.each(sortable, function () {
             var item = this[1];
             var item_tax_method = parseFloat(item.row.tax_method),
                 item_qty = parseFloat(item.row.qty),
                 item_ds = item.row.discount,
                 item_code = item.row.code,
-                item_name = item.row.name.replace(/"/g, "&#034;").replace(/'/g, "&#039;");
+                raw_name = String(item.row.name || '').trim();
+            var translated_name = getCachedTranslation(langCode, raw_name);
+            if (translated_name === null && raw_name !== '') {
+                missingNames.push(raw_name);
+            }
+            var item_name = escapeHtml(translated_name !== null ? translated_name : raw_name);
             var unit_price = parseFloat(item.row.real_unit_price);
 
             var ds = item_ds ? String(item_ds) : '0';
@@ -468,6 +568,9 @@
         $("#count").text((an - 1) + ' (' + formatMoney(count - 1) + ')');
         $("#customer-paid").text(formatMoney(customer_paid));
         $("#return-change").text(formatMoney(return_change));
+        if (missingNames.length > 0) {
+            requestTranslations(langCode, missingNames);
+        }
     }
     function formatMoney(x, symbol) {
         if (!symbol) {

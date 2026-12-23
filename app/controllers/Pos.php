@@ -1244,4 +1244,134 @@ class Pos extends MY_Controller
         $this->data['customer_display'] = $this->site->getCustomerDisplaySettings();
         $this->load->view($this->theme . 'pos/view_bill', $this->data);
     }
+
+    public function translate_items()
+    {
+        $target = strtolower(trim((string) $this->input->get('target')));
+        if (!in_array($target, ['en', 'de'], true)) {
+            $target = 'en';
+        }
+        $rawTexts = $this->input->get('texts', false);
+        $decoded  = json_decode((string) $rawTexts, true);
+        if (!is_array($decoded)) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['translations' => new stdClass()]);
+            return;
+        }
+
+        $cleanTexts = [];
+        foreach ($decoded as $item) {
+            if (!is_string($item)) {
+                continue;
+            }
+            $t = trim(preg_replace('/[\r\n]+/', ' ', $item));
+            if ($t !== '' && strlen($t) <= 255 && !isset($cleanTexts[$t])) {
+                $cleanTexts[$t] = $t;
+                if (count($cleanTexts) >= 40) {
+                    break;
+                }
+            }
+        }
+        $list = array_values($cleanTexts);
+        $translations = [];
+
+        if (!empty($list)) {
+            $joined = implode("\n", $list);
+            $batch  = $this->_fetch_translation_google($joined, $target);
+            if ($batch !== null) {
+                $lines = preg_split('/\r\n|\r|\n/', trim($batch));
+                if (is_array($lines) && count($lines) === count($list)) {
+                    foreach ($list as $i => $orig) {
+                        $tr = trim($lines[$i]);
+                        if ($tr !== '') {
+                            $translations[$orig] = $tr;
+                        }
+                    }
+                }
+            }
+
+            if (count($translations) < count($list)) {
+                foreach ($list as $orig) {
+                    if (isset($translations[$orig])) {
+                        continue;
+                    }
+                    $tr = $this->_fetch_translation_google($orig, $target);
+                    if ($tr === null || trim($tr) === '') {
+                        $tr = $this->_fetch_translation_mymemory($orig, $target);
+                    }
+                    if ($tr !== null && trim($tr) !== '') {
+                        $translations[$orig] = trim($tr);
+                    }
+                }
+            }
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['translations' => !empty($translations) ? $translations : new stdClass()]);
+    }
+
+    private function _http_get_url($url)
+    {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0');
+            $resp = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            return ($code === 200 && is_string($resp) && $resp !== '') ? $resp : null;
+        }
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'GET',
+                'timeout' => 5,
+                'header'  => "User-Agent: Mozilla/5.0\r\n",
+            ],
+            'ssl' => [
+                'verify_peer'      => false,
+                'verify_peer_name' => false,
+            ],
+        ]);
+        $resp = @file_get_contents($url, false, $ctx);
+        return (is_string($resp) && $resp !== '') ? $resp : null;
+    }
+
+    private function _fetch_translation_google($text, $target)
+    {
+        $source = ($target === 'en') ? 'de' : 'en';
+        $url    = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' . $source . '&tl=' . rawurlencode($target) . '&dt=t&q=' . rawurlencode($text);
+        $resp   = $this->_http_get_url($url);
+        if ($resp === null) {
+            return null;
+        }
+        $json = json_decode($resp, true);
+        if (!is_array($json) || !isset($json[0]) || !is_array($json[0])) {
+            return null;
+        }
+        $out = '';
+        foreach ($json[0] as $seg) {
+            if (is_array($seg) && isset($seg[0]) && is_string($seg[0])) {
+                $out .= $seg[0];
+            }
+        }
+        return $out !== '' ? $out : null;
+    }
+
+    private function _fetch_translation_mymemory($text, $target)
+    {
+        $source = ($target === 'en') ? 'de' : 'en';
+        $url    = 'https://api.mymemory.translated.net/get?q=' . rawurlencode($text) . '&langpair=' . $source . '|' . $target;
+        $resp   = $this->_http_get_url($url);
+        if ($resp === null) {
+            return null;
+        }
+        $json = json_decode($resp, true);
+        if (is_array($json) && isset($json['responseData']['translatedText']) && is_string($json['responseData']['translatedText'])) {
+            return html_entity_decode($json['responseData']['translatedText'], ENT_QUOTES, 'UTF-8');
+        }
+        return null;
+    }
 }
