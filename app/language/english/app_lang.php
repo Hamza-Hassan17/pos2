@@ -463,6 +463,7 @@ $lang['reset_data_done_products']             = 'Products were deleted.';
 $lang['reset_data_done_invoices']             = 'Invoices were deleted.';
 $lang['reset_data_done_both']                 = 'Products and invoices were deleted.';
 $lang['all_products']                         = 'All Products';
+$lang['back_to_categories']                   = 'Back to Categories';
 $lang['customer_prices']                      = 'Customer Prices';
 $lang['receipt_no']                           = 'Receipt No';
 $lang['invoice_no']                           = 'Invoice No';

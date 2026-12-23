@@ -25,6 +25,8 @@
                                     <?php $available_langs = [
                                         'arabic'               => 'Arabic',
                                         'english'              => 'English',
+                                        'french'               => 'French',
+                                        'german'               => 'German',
                                         'indonesian'           => 'Indonesian',
                                         'portuguese-brazilian' => 'Portuguese (Brazil)',
                                         'spanish'              => 'Spanish',

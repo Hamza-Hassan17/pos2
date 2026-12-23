@@ -1,4 +1,38 @@
 var subtractQuantity = false;
+var showingCategories = true;
+
+function showCategoryCards() {
+  showingCategories = true;
+  $('#category-nav-bar').hide();
+  $('#products-grid-wrap').hide();
+  $('#category-cards').show();
+  nav_pointer();
+  posScreen();
+}
+
+function openCategoryProducts(cid, cname) {
+  cat_id = cid;
+  $.ajax({
+    type: 'get',
+    url: base_url + 'pos/ajaxproducts',
+    data: { category_id: cat_id, tcp: 1 },
+    dataType: 'json',
+    success: function (data) {
+      p_page = 'n';
+      tcp = data.tcp;
+      $('.items').html(data.products);
+      $('.category').removeClass('active');
+      $('#' + cat_id).addClass('active');
+      showingCategories = false;
+      $('#active-category-name').text(cname || '');
+      $('#category-cards').hide();
+      $('#category-nav-bar').css('display', 'flex');
+      $('#products-grid-wrap').show();
+      nav_pointer();
+      posScreen();
+    },
+  });
+}
 
 function parseCartNumber(value) {
   var input = String(value).trim();
@@ -916,32 +950,32 @@ $(document).ready(function () {
     });
   });
 
+  $(document).on('click', '.category-card', function () {
+    var cid = String($(this).attr('data-category-id'));
+    var cname = $(this).attr('data-category-name') || $.trim($(this).text());
+    openCategoryProducts(cid, cname);
+    return false;
+  });
+
+  $(document).on('click', '#back-to-categories', function () {
+    showCategoryCards();
+    return false;
+  });
+
   $(document).on('click', '.category', function () {
     var cid = $(this).attr('id');
-    if (cat_id != cid) {
-      cat_id = cid;
-      $.ajax({
-        type: 'get',
-        url: base_url + 'pos/ajaxproducts',
-        data: { category_id: cat_id, tcp: 1 },
-        dataType: 'json',
-        success: function (data) {
-          p_page = 'n';
-          // $('#categories-list').addClass('control-sidebar-open');
-          //ocat_id = cat_id;
-          tcp = data.tcp;
-          $('.items').html(data.products);
-          $('.category').removeClass('active');
-          $('#' + cat_id).addClass('active');
-          nav_pointer();
-        },
-      });
+    var cname = $.trim($(this).find('p').text()) || $.trim($(this).find('h4').text()) || '';
+    if (showingCategories || cat_id != cid) {
+      openCategoryProducts(cid, cname);
     }
     return false;
   });
   $('#category-' + cat_id).addClass('active');
 
   $('#next').click(function () {
+    if (showingCategories) {
+      return;
+    }
     if (p_page == 'n') {
       p_page = 0;
     }
@@ -963,6 +997,9 @@ $(document).ready(function () {
   });
 
   $('#previous').click(function () {
+    if (showingCategories) {
+      return;
+    }
     if (p_page == 'n') {
       p_page = 0;
     }
@@ -1661,6 +1698,11 @@ function calTax() {
 }
 
 function nav_pointer() {
+  if (showingCategories) {
+    $('#previous').attr('disabled', true);
+    $('#next').attr('disabled', true);
+    return;
+  }
   var pp = p_page == 'n' ? 0 : p_page;
   pp == 0 ? $('#previous').attr('disabled', true) : $('#previous').attr('disabled', false);
   pp + pro_limit > tcp ? $('#next').attr('disabled', true) : $('#next').attr('disabled', false);
@@ -1714,8 +1756,16 @@ function posScreen() {
     left_top_dh = $('#lefttop').outerHeight();
   var items_dh = wh - 120,
     list_table_dh = wh - 185 - left_top_dh - total_dh - buttons_dh;
+  var min_items_dh = items_dh > 400 ? items_dh : 400;
   $('#right-col').height(wh - 100);
-  $('.items').height(items_dh > 400 ? items_dh : 400);
+  $('#category-cards').height(min_items_dh);
+  var nav_h = $('#category-nav-bar').is(':visible') ? $('#category-nav-bar').outerHeight(true) : 0;
+  var prod_h = min_items_dh - nav_h;
+  if (prod_h < 250) {
+    prod_h = 250;
+  }
+  $('.items').height(prod_h);
+  $('.items').parent('.slimScrollDiv').height(prod_h);
   $('#list-table-div').height(list_table_dh);
 }
 
