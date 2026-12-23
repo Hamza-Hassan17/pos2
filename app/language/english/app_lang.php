@@ -694,3 +694,7 @@ $lang['price_divide_by']                      = 'Price divide by';
 $lang['weight_start']                         = 'Weight Starting Position';
 $lang['weight_chars']                         = 'Number of characters in Weight';
 $lang['weight_divide_by']                     = 'Weight divide by';
+$lang['add_quantity']                         = 'Add Quantity';
+$lang['current_quantity']                     = 'Current Quantity';
+$lang['quantity_to_add']                      = 'Quantity to Add';
+$lang['new_quantity']                         = 'New Quantity';

@@ -787,6 +787,38 @@
     </div>
 </div>
 
+<div class="modal" data-easein="flipYIn" id="addQtyModal" tabindex="-1" role="dialog" aria-labelledby="addQtyModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header modal-primary">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true"><i class="fa fa-times"></i></button>
+                <h4 class="modal-title" id="addQtyModalLabel"><?= lang('add_quantity'); ?></h4>
+            </div>
+            <div class="modal-body">
+                <p id="add-qty-product-name" style="font-weight:700; margin-bottom:10px;"></p>
+                <div class="row" style="margin-bottom:10px;">
+                    <div class="col-xs-6">
+                        <small class="text-muted"><?= lang('current_quantity'); ?></small>
+                        <div id="add-qty-current" style="font-size:18px; font-weight:700;">0</div>
+                    </div>
+                    <div class="col-xs-6 text-right">
+                        <small class="text-muted"><?= lang('new_quantity'); ?></small>
+                        <div id="add-qty-new" style="font-size:18px; font-weight:700; color:#00a65a;">0</div>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label for="add_qty_input"><?= lang('quantity_to_add'); ?></label>
+                    <input type="text" class="form-control input-lg text-center kb-pad" id="add_qty_input" autocomplete="off" onClick="this.select();" value="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default btn-flat pull-left" data-dismiss="modal"><?= lang('cancel'); ?></button>
+                <button type="button" id="confirmAddQty" class="btn btn-primary btn-flat"><?= lang('add'); ?></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal" data-easein="flipYIn" id="tsModal" tabindex="-1" role="dialog" aria-labelledby="tsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-sm">
         <div class="modal-content">

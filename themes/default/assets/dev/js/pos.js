@@ -1,5 +1,52 @@
 var subtractQuantity = false;
 var showingCategories = true;
+var lastAddedItemId = null;
+var pendingAddQtyItemId = null;
+
+function getLastActiveCartItemId() {
+  if (lastAddedItemId !== null && Object.prototype.hasOwnProperty.call(spositems, lastAddedItemId)) {
+    return lastAddedItemId;
+  }
+  var keys = Object.keys(spositems || {});
+  if (keys.length === 0) {
+    return null;
+  }
+  var latestKey = keys[0];
+  var latestOrder = spositems[latestKey] ? spositems[latestKey].id : '';
+  for (var i = 1; i < keys.length; i++) {
+    var k = keys[i];
+    var ord = spositems[k] ? spositems[k].id : '';
+    if (ord > latestOrder) {
+      latestOrder = ord;
+      latestKey = k;
+    }
+  }
+  return latestKey;
+}
+
+function updateAddQtyPreview() {
+  if (!pendingAddQtyItemId || !spositems[pendingAddQtyItemId]) {
+    return;
+  }
+  var currentQty = Number(spositems[pendingAddQtyItemId].row.qty) || 0;
+  var delta = parseCartNumber($('#add_qty_input').val());
+  var nextTotal = isFinite(delta) && delta > 0 ? formatDecimal(currentQty + delta, 4) : formatDecimal(currentQty, 4);
+  $('#add-qty-new').text(nextTotal);
+}
+
+function openAddQtyModal(itemId) {
+  var item = spositems[itemId];
+  if (!item || !item.row) {
+    return;
+  }
+  pendingAddQtyItemId = itemId;
+  var currentQty = Number(item.row.qty) || 0;
+  $('#add-qty-product-name').text(item.row.name + (item.row.code ? ' (' + item.row.code + ')' : ''));
+  $('#add-qty-current').text(formatDecimal(currentQty, 4));
+  $('#add_qty_input').val('1');
+  updateAddQtyPreview();
+  $('#addQtyModal').modal({ backdrop: 'static' });
+}
 
 function showCategoryCards() {
   showingCategories = true;
@@ -127,6 +174,7 @@ function applyCustomerPricesToCart(customerId) {
 function add_invoice_item(item) {
   if (count == 1) {
     spositems = {};
+    lastAddedItemId = null;
   }
   if (item == null) {
     return;
@@ -151,6 +199,14 @@ function add_invoice_item(item) {
     });
   }
   if (matchingId !== undefined) {
+    if (!subtractQuantity) {
+      var lastId = getLastActiveCartItemId();
+      if (lastId !== null && String(lastId) !== String(matchingId)) {
+        openAddQtyModal(matchingId);
+        return true;
+      }
+    }
+    lastAddedItemId = matchingId;
     updateCartQuantity(matchingId, Number(item.row.qty || 1));
     return true;
   }
@@ -165,6 +221,7 @@ function add_invoice_item(item) {
   }
   item.id = item_id;
   spositems[item_id] = item;
+  lastAddedItemId = item_id;
   store('spositems', JSON.stringify(spositems));
   loadItems();
   return true;
@@ -926,6 +983,37 @@ $(document).ready(function () {
     $('#tsModal').modal({ backdrop: 'static' });
     return false;
   });
+  $('#addQtyModal').on('shown.bs.modal', function () {
+    $('#add_qty_input').focus().select();
+  });
+  $('#addQtyModal').on('hidden.bs.modal', function () {
+    pendingAddQtyItemId = null;
+  });
+  $('#add_qty_input').on('input keyup change', function () {
+    updateAddQtyPreview();
+  });
+  $('#add_qty_input').on('keydown', function (e) {
+    if (e.which === 13) {
+      e.preventDefault();
+      $('#confirmAddQty').click();
+    }
+  });
+  $('#confirmAddQty').on('click', function () {
+    if (!pendingAddQtyItemId || !spositems[pendingAddQtyItemId]) {
+      $('#addQtyModal').modal('hide');
+      return;
+    }
+    var addAmount = parseCartNumber($('#add_qty_input').val());
+    if (!isFinite(addAmount) || addAmount < 0.0001) {
+      bootbox.alert(lang.unexpected_value);
+      return;
+    }
+    var targetId = pendingAddQtyItemId;
+    lastAddedItemId = targetId;
+    $('#addQtyModal').modal('hide');
+    updateCartQuantity(targetId, addAmount);
+  });
+
   $('#tsModal').on('shown.bs.modal', function () {
     $('#get_ts').focusToEnd();
   });
@@ -1179,6 +1267,9 @@ $(document).ready(function () {
               var pos_pin = md5($('#pos_pin').val());
               if (pos_pin == Settings.pin_code) {
                 delete spositems[item_id];
+                if (String(lastAddedItemId) === String(item_id)) {
+                  lastAddedItemId = null;
+                }
                 row.remove();
                 if (spositems.hasOwnProperty(item_id)) {
                 } else {
@@ -1208,6 +1299,9 @@ $(document).ready(function () {
       });
     } else {
       delete spositems[item_id];
+      if (String(lastAddedItemId) === String(item_id)) {
+        lastAddedItemId = null;
+      }
       row.remove();
       if (spositems.hasOwnProperty(item_id)) {
       } else {

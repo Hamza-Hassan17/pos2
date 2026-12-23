@@ -669,4 +669,9 @@ $lang['price_divide_by']                      = 'Preis teilen durch';
 $lang['weight_start']                         = 'Gewicht Startposition';
 $lang['weight_chars']                         = 'Gewicht Länge';
 $lang['weight_divide_by']                     = 'Gewicht teilen durch';
+$lang['add_quantity']                         = 'Menge hinzufügen';
+$lang['current_quantity']                     = 'Aktuelle Menge';
+$lang['quantity_to_add']                      = 'Hinzuzufügende Menge';
+$lang['new_quantity']                         = 'Neue Menge';
+$lang['order_printers']                       = 'Bestelldrucker';
 
