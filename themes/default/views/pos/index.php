@@ -53,27 +53,81 @@
       overflow-y: auto;
       padding: 2px 0;
     }
-    .pos .contents #item-list .btn-name.category-card {
-      width: 132px;
-      height: 74px;
-      line-height: 18px;
-      font-size: 14px;
+    .pos .contents #item-list.bsty-1 #category-cards > div {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      padding: 4px 2px;
+    }
+    .pos .contents #item-list.bsty-1 .items > div {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 8px;
+      padding: 4px 2px;
+    }
+    .pos .contents #item-list.bsty-1 .items > div > h4 {
+      grid-column: 1 / -1;
+    }
+    .pos .contents #item-list.bsty-1 .btn-name.category-card {
+      width: 100%;
+      min-height: 76px;
+      height: auto;
+      margin: 0;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: normal;
+      word-break: break-word;
+      text-align: center;
+      line-height: 1.3;
+      font-size: 15px;
       font-weight: 600;
-      margin: 4px;
-      padding: 8px 6px;
       background: #fff;
       color: #222;
       border: 1px solid #d2d6de;
       border-left: 4px solid #3c8dbc;
+      border-radius: 4px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-      vertical-align: top;
     }
-    .pos .contents #item-list .btn-name.category-card:hover {
+    .pos .contents #item-list.bsty-1 .btn-name.category-card:hover {
       background: #f0f7fc;
       border-color: #3c8dbc;
     }
-    .pos .contents #item-list .btn-name.category-card.category-card-all {
+    .pos .contents #item-list.bsty-1 .btn-name.category-card.category-card-all {
       border-left-color: #00a65a;
+    }
+    .pos .contents #item-list.bsty-1 .btn-name.category-card.category-card-all:hover {
+      background: #eefaf3;
+      border-color: #00a65a;
+    }
+    .pos .contents #item-list.bsty-1 .btn-name.product {
+      width: 100%;
+      min-height: 72px;
+      height: auto;
+      margin: 0;
+      padding: 10px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: normal;
+      word-break: break-word;
+      overflow: hidden;
+      text-align: center;
+      line-height: 1.3;
+      font-size: 13px;
+      font-weight: 500;
+      background: #fff;
+      color: #222;
+      border: 1px solid #d2d6de;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .pos .contents #item-list.bsty-1 .btn-name.product:hover {
+      background: #f0f7fc;
+      border-color: #3c8dbc;
     }
     .pos .contents #item-list .btn-both .bg-img.cat-icon-box {
       line-height: 100px;
@@ -82,6 +136,10 @@
     }
     .pos .contents #item-list .btn-both.category-card-all .bg-img.cat-icon-box {
       color: #00a65a;
+    }
+    .pos .contents #item-list .btn-both.category-card span,
+    .pos .contents #item-list .btn-both.category-card span span {
+      white-space: normal;
     }
     @media print {
       html, body, .pos, .modal, .modal-dialog {
@@ -557,7 +615,7 @@
                         </td>
                         <td>
                             <div class="contents" id="right-col">
-                                <div id="item-list">
+                                <div id="item-list" class="bsty-<?= (int) $Settings->bsty; ?>">
                                     <div id="category-nav-bar" style="display:none;">
                                         <button type="button" id="back-to-categories" class="btn btn-primary btn-flat">
                                             <i class="fa fa-arrow-left"></i> <?= lang('back_to_categories'); ?>
@@ -567,28 +625,14 @@
                                     <div id="category-cards">
                                         <div>
                                             <?php if ($Settings->bsty == 1) { ?>
-                                                <button type="button" class="btn btn-name btn-default btn-flat category-card category-card-all" data-category-id="all" data-category-name="<?= html_escape(lang('all_products')); ?>">
-                                                    <i class="fa fa-th"></i><br><?= html_escape(lang('all_products')); ?>
-                                                </button>
+                                                <button type="button" class="btn btn-name btn-default btn-flat category-card category-card-all" data-category-id="all" data-category-name="<?= html_escape(lang('all_products')); ?>"><i class="fa fa-th"></i><span><?= html_escape(lang('all_products')); ?></span></button>
                                                 <?php foreach ($categories as $category) { ?>
-                                                    <button type="button" class="btn btn-name btn-default btn-flat category-card" data-category-id="<?= $category->id; ?>" data-category-name="<?= html_escape($category->name); ?>">
-                                                        <?= html_escape($category->name); ?>
-                                                    </button>
+                                                    <button type="button" class="btn btn-name btn-default btn-flat category-card" data-category-id="<?= $category->id; ?>" data-category-name="<?= html_escape($category->name); ?>"><?= html_escape($category->name); ?></button>
                                                 <?php } ?>
                                             <?php } else { ?>
-                                                <button type="button" class="btn btn-both btn-flat category-card category-card-all" data-category-id="all" data-category-name="<?= html_escape(lang('all_products')); ?>">
-                                                    <span class="bg-img cat-icon-box"><i class="fa fa-th"></i></span>
-                                                    <span><span><?= html_escape(lang('all_products')); ?></span></span>
-                                                </button>
+                                                <button type="button" class="btn btn-both btn-flat category-card category-card-all" data-category-id="all" data-category-name="<?= html_escape(lang('all_products')); ?>"><span class="bg-img cat-icon-box"><i class="fa fa-th"></i></span><span><span><?= html_escape(lang('all_products')); ?></span></span></button>
                                                 <?php foreach ($categories as $category) { ?>
-                                                    <button type="button" class="btn btn-both btn-flat category-card" data-category-id="<?= $category->id; ?>" data-category-name="<?= html_escape($category->name); ?>">
-                                                        <?php if (!empty($category->image)) { ?>
-                                                            <span class="bg-img"><img src="<?= base_url('uploads/thumbs/' . $category->image); ?>" alt="<?= html_escape($category->name); ?>" style="width: 100px; height: 100px;"></span>
-                                                        <?php } else { ?>
-                                                            <span class="bg-img cat-icon-box"><i class="fa fa-folder-open"></i></span>
-                                                        <?php } ?>
-                                                        <span><span><?= html_escape($category->name); ?></span></span>
-                                                    </button>
+                                                    <button type="button" class="btn btn-both btn-flat category-card" data-category-id="<?= $category->id; ?>" data-category-name="<?= html_escape($category->name); ?>"><?php if (!empty($category->image)) { ?><span class="bg-img"><img src="<?= base_url('uploads/thumbs/' . $category->image); ?>" alt="<?= html_escape($category->name); ?>" style="width: 100px; height: 100px;"></span><?php } else { ?><span class="bg-img cat-icon-box"><i class="fa fa-folder-open"></i></span><?php } ?><span><span><?= html_escape($category->name); ?></span></span></button>
                                                 <?php } ?>
                                             <?php } ?>
                                         </div>
