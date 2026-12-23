@@ -1235,29 +1235,52 @@ $(document).ready(function () {
       $('#payModal').modal({ backdrop: 'static' });
     }
   });
+  function getPayableTotal() {
+    var base = formatDecimal(total - order_discount + order_tax);
+    if (Settings.rounding != 0) {
+      return formatDecimal(roundNumber(base, parseInt(Settings.rounding)));
+    }
+    return formatDecimal(base);
+  }
+
+  function updatePaymentSummary() {
+    var raw = String($('#amount').val() || '').trim();
+    var payable = getPayableTotal();
+    var paidVal = raw === '' ? 0 : parseCartNumber(raw);
+    if (!isFinite(paidVal) || paidVal < 0) {
+      paidVal = 0;
+    }
+    var diff = formatDecimal(paidVal - payable, 4);
+    var returnAmt = diff > 0 ? diff : 0;
+    $('#total_paying').text(formatMoney(paidVal));
+    $('#balance').text(formatMoney(diff));
+    $('#amount_val').val(raw === '' ? '' : formatDecimal(paidVal, 4));
+    $('#balance_val').val(formatDecimal(returnAmt, 4));
+    total_paid = paidVal;
+    grand_total = payable;
+  }
+
   $('#payModal').on('shown.bs.modal', function (e) {
-    $('#paid_by').select2('val', 'cash').trigger('change');
-    $('#amount').focus().val(0);
-    $('#quick-payable').click();
+    var payable = getPayableTotal();
+    $('.quick-cash').find('.badge').remove();
+    $('#paid_by').select2('val', 'cash');
+    $('#paid_by_val').val('cash');
+    $('#rpaidby').val('cash');
+    $('.quick-cash, #quick-payable, #clear-cash-notes').prop('disabled', false);
+    $('#amount')
+      .attr('readonly', false)
+      .attr('placeholder', formatMoney(payable))
+      .val('')
+      .focus();
+    updatePaymentSummary();
   });
   $('#payModal').on('hidden.bs.modal', function (e) {
-    $('#amount').val('').change();
+    $('#amount').val('');
+    updatePaymentSummary();
   });
 
-  $('#amount').change(function (e) {
-    var total_paying = $('.amount').val();
-    $('#total_paying').text(formatMoney(total_paying));
-    if (Settings.rounding != 0) {
-      $('#balance').text(formatMoney(total_paying - round_total));
-      $('#balance_val').val(formatDecimal(total_paying - round_total));
-      total_paid = total_paying;
-      grand_total = round_total;
-    } else {
-      $('#balance').text(formatMoney(total_paying - gtotal));
-      $('#balance_val').val(formatDecimal(total_paying - gtotal));
-      total_paid = total_paying;
-      grand_total = gtotal;
-    }
+  $('#amount').on('input keyup change blur', function (e) {
+    updatePaymentSummary();
   });
 
   $('#add-customer').click(function () {
@@ -1277,28 +1300,25 @@ $(document).ready(function () {
   $('#payModal').on('change', '#paid_by', function () {
     $('.quick-cash').find('.badge').remove();
     var p_val = $(this).val();
+    var payable = getPayableTotal();
     $('#paid_by_val').val(p_val);
-    var gtotal = formatDecimal(total - order_discount + order_tax);
-    if (Settings.rounding != 0) {
-      var rounded_total = formatDecimal(roundNumber(gtotal, parseInt(Settings.rounding)));
-    } else {
-      var rounded_total = formatDecimal(gtotal);
-    }
     $('#rpaidby').val(p_val);
     if (p_val == 'credit') {
-      $('#amount').val(0).attr('readonly', true).change();
-      $('#amount_val').val(0);
-      $('#balance_val').val(0);
+      $('#amount').val('0').attr('readonly', true);
       $('.quick-cash, #quick-payable, #clear-cash-notes').prop('disabled', true);
-    } else {
-      $('#amount').attr('readonly', false).val(rounded_total).change();
-      $('#amount_val').val(rounded_total);
+      updatePaymentSummary();
+      $('#balance_val').val(0);
+    } else if (p_val == 'CC') {
+      $('#amount').attr('readonly', false).val(payable);
       $('.quick-cash, #quick-payable, #clear-cash-notes').prop('disabled', false);
-      if (p_val == 'cash') {
-        setTimeout(function () {
-          $('#amount').focus();
-        }, 10);
-      }
+      updatePaymentSummary();
+    } else {
+      $('#amount').attr('readonly', false).attr('placeholder', formatMoney(payable)).val('');
+      $('.quick-cash, #quick-payable, #clear-cash-notes').prop('disabled', false);
+      updatePaymentSummary();
+      setTimeout(function () {
+        $('#amount').focus();
+      }, 10);
     }
   });
 
@@ -1333,14 +1353,15 @@ $(document).ready(function () {
     if ($('#paid_by').val() == 'credit') {
       return false;
     }
-    $('#clear-cash-notes').click();
+    var payable = getPayableTotal();
+    $('.quick-cash').find('.badge').remove();
     $(this).append('<span class="badge">1</span>');
-    $('#amount').val(grand_total).change();
-    $('#amount_val').val(grand_total);
+    $('#amount').val(payable);
+    updatePaymentSummary();
   });
 
   $(document).on('click', '.quick-cash', function () {
-    if ($('#paid_by').val() == 'credit') {
+    if ($('#paid_by').val() == 'credit' || $(this).attr('id') == 'quick-payable') {
       return false;
     }
     if ($('#quick-payable').find('span.badge').length) {
@@ -1353,11 +1374,14 @@ $(document).ready(function () {
         return this.nodeType == 3;
       })
       .text();
-    // var th = Settings.thousands_sep == 0 ? '' : Settings.thousands_sep;
     var $pi = $('#amount');
-    // amt = formatDecimal(amt.split(th).join('')) * 1 + $pi.val() * 1;
-    amt = formatDecimal(amt) * 1 + $pi.val() * 1;
-    $pi.val(formatDecimal(amt)).change().focus();
+    var currentVal = parseCartNumber($pi.val());
+    if (!isFinite(currentVal)) {
+      currentVal = 0;
+    }
+    amt = formatDecimal(amt) * 1 + currentVal;
+    $pi.val(formatDecimal(amt)).focus();
+    updatePaymentSummary();
     var note_count = $quick_cash.find('span');
     if (note_count.length == 0) {
       $quick_cash.append('<span class="badge">1</span>');
@@ -1368,7 +1392,8 @@ $(document).ready(function () {
 
   $(document).on('click', '#clear-cash-notes', function () {
     $('.quick-cash').find('.badge').remove();
-    $('#amount').val('').change().focus();
+    $('#amount').val('').focus();
+    updatePaymentSummary();
   });
 
   $('#payModal').on('change', '#amount, #paid_by', function (e) {
@@ -1445,6 +1470,23 @@ $(document).ready(function () {
   });
 
   $('#submit-sale').click(function () {
+    var payMethod = $('#paid_by').val() || 'cash';
+    $('#paid_by_val').val(payMethod);
+    updatePaymentSummary();
+    if (payMethod !== 'credit') {
+      var rawAmt = String($('#amount').val() || '').trim();
+      var paidNum = parseCartNumber(rawAmt);
+      if (rawAmt === '' || !isFinite(paidNum) || paidNum < 0) {
+        bootbox.alert(lang.enter_customer_paid, function () {
+          $('#amount').focus();
+        });
+        return false;
+      }
+      $('#amount_val').val(formatDecimal(paidNum, 4));
+    } else {
+      $('#amount_val').val(0);
+      $('#balance_val').val(0);
+    }
     $('#total_items').val(an - 1);
     $('#total_quantity').val(quantityFormat(count - 1));
     $('#submit').click();

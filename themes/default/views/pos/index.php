@@ -789,14 +789,14 @@
                                     <tr>
                                         <td width="25%" style="border-right-color: #FFF !important;"><?= lang('total_items'); ?></td>
                                         <td width="25%" class="text-right"><span id="item_count">0.00</span></td>
-                                        <td width="25%" style="border-right-color: #FFF !important;"><?= lang('total_payable'); ?></td>
-                                        <td width="25%" class="text-right"><span id="twt">0.00</span></td>
+                                        <td width="25%" style="border-right-color: #FFF !important;"><?= lang('total_bill'); ?></td>
+                                        <td width="25%" class="text-right"><strong><span id="twt">0.00</span></strong></td>
                                     </tr>
                                     <tr>
-                                        <td style="border-right-color: #FFF !important;"><?= lang('total_paying'); ?></td>
-                                        <td class="text-right"><span id="total_paying">0.00</span></td>
-                                        <td style="border-right-color: #FFF !important;"><?= lang('balance'); ?></td>
-                                        <td class="text-right"><span id="balance">0.00</span></td>
+                                        <td style="border-right-color: #FFF !important;"><?= lang('customer_paid'); ?></td>
+                                        <td class="text-right"><strong><span id="total_paying">0.00</span></strong></td>
+                                        <td style="border-right-color: #FFF !important;"><?= lang('return_change'); ?></td>
+                                        <td class="text-right"><strong><span id="balance">0.00</span></strong></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -813,9 +813,9 @@
                         <div class="row">
                             <div class="col-xs-6">
                                 <div class="form-group">
-                                    <?= lang('amount', 'amount'); ?>
-                                    <input name="amount" type="text" id="amount"
-                                    class="pa form-control kb-pad amount"/>
+                                    <?= lang('customer_paid', 'amount'); ?>
+                                    <input name="amount" type="text" inputmode="decimal" id="amount"
+                                    class="pa form-control kb-pad amount" autocomplete="off"/>
                                 </div>
                             </div>
                             <div class="col-xs-6">
@@ -840,30 +840,29 @@
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="col-xs-3 text-center">
-                    <!-- <span style="font-size: 1.2em; font-weight: bold;"><?= lang('quick_cash'); ?></span> -->
+                    <div class="col-xs-3 text-center">
+                        <!-- <span style="font-size: 1.2em; font-weight: bold;"><?= lang('quick_cash'); ?></span> -->
 
-                    <div class="btn-group btn-group-vertical" style="width:100%;">
-                        <button type="button" class="btn btn-info btn-block quick-cash" id="quick-payable">0.00
-                        </button>
-                        <?php
-                        foreach (lang('quick_cash_notes') as $cash_note_amount) {
-                            echo '<button type="button" class="btn btn-block btn-warning quick-cash">' . $cash_note_amount . '</button>';
-                        }
-                        ?>
-                        <button type="button" class="btn btn-block btn-danger"
-                        id="clear-cash-notes"><?= lang('clear'); ?></button>
+                        <div class="btn-group btn-group-vertical" style="width:100%;">
+                            <button type="button" class="btn btn-info btn-block quick-cash" id="quick-payable">0.00
+                            </button>
+                            <?php
+                            foreach (lang('quick_cash_notes') as $cash_note_amount) {
+                                echo '<button type="button" class="btn btn-block btn-warning quick-cash">' . $cash_note_amount . '</button>';
+                            }
+                            ?>
+                            <button type="button" class="btn btn-block btn-danger"
+                            id="clear-cash-notes"><?= lang('clear'); ?></button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-default pull-left" data-dismiss="modal"> <?=lang('close')?> </button>
-            <button class="btn btn-primary" id="<?= $eid ? '' : 'submit-sale'; ?>"><?=lang('submit')?></button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default pull-left" data-dismiss="modal"> <?=lang('close')?> </button>
+                <button class="btn btn-primary" id="<?= $eid ? '' : 'submit-sale'; ?>"><?=lang('submit')?></button>
+            </div>
         </div>
     </div>
-</div>
 </div>
 
 <div class="modal" data-easein="flipYIn" id="customerModal" tabindex="-1" role="dialog" aria-labelledby="cModalLabel" aria-hidden="true">
@@ -1025,6 +1024,7 @@
     lang['pos_item_not_in_cart'] = <?= json_encode(lang('pos_item_not_in_cart')); ?>;
     lang['pos_quantity_delta'] = <?= json_encode(html_escape(lang('pos_quantity_delta'))); ?>;
     lang['pos_unit_price'] = <?= json_encode(html_escape(lang('unit_price'))); ?>;
+    lang['enter_customer_paid'] = <?= json_encode(lang('enter_customer_paid')); ?>;
     lang['inclusive'] = '<?= lang('inclusive'); ?>';
     lang['exclusive'] = '<?= lang('exclusive'); ?>';
     lang['total'] = '<?= lang('total'); ?>';

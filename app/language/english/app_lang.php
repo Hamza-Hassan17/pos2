@@ -23,7 +23,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 * For support email contact@tecdiary.com Thank you!
 */
 
-$lang['quick_cash_notes'] = ['10', '20', '50', '100', '500'];
+$lang['quick_cash_notes'] = ['5', '10', '20', '50', '100', '200'];
 
 /* --------------------------- CUSTOM FILEDS --------------------------- */
 $lang['ccf1'] = 'Customer Custom Field 1';
@@ -468,6 +468,10 @@ $lang['receipt_no']                           = 'Receipt No';
 $lang['invoice_no']                           = 'Invoice No';
 $lang['payment_method']                       = 'Payment Method';
 $lang['print_without_price']                  = 'Print without price';
+$lang['total_bill']                           = 'Total Bill';
+$lang['customer_paid']                        = 'Customer Paid';
+$lang['return_change']                        = 'Return (Change)';
+$lang['enter_customer_paid']                  = 'Please enter customer paid amount.';
 $lang['sale_saved_to_opened_bill']            = 'Order successfully save to opened bills';
 $lang['invoice']                              = 'Invoice';
 $lang['enable_java_applet']                   = 'Enable QZ Tray';

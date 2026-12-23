@@ -154,67 +154,62 @@ if ($modal) {
                                             </tr>
                                             <?php
                                         }
-                                        if ($inv->paid < $round_total) { ?>
-                                        <tr>
-                                            <th class="text-left"><?= lang('paid_amount'); ?></th>
-                                            <th class="text-right"><?= $this->tec->formatMoney($inv->paid); ?></th>
-                                        </tr>
-                                        <tr>
-                                            <th class="text-left"><?= lang('due_amount'); ?></th>
-                                            <th class="text-right"><?= $this->tec->formatMoney($inv->grand_total - $inv->paid); ?></th>
-                                        </tr>
-                                        <?php } ?>
+                                        ?>
                                     </tfoot>
                                 </table>
                                 <?php
+                                $bill_total    = (float) $round_total;
+                                $customer_paid = 0.0;
+                                $return_change = 0.0;
+                                $pay_methods   = [];
                                 if ($payments) {
-                                    echo '<table class="table table-striped table-condensed" style="margin-top:10px;"><tbody>';
                                     foreach ($payments as $payment) {
-                                        echo '<tr>';
-                                        if ($payment->paid_by == 'cash' && $payment->pos_paid) {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($payment->paid_by) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->pos_paid == 0 ? $payment->amount : $payment->pos_paid) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('change') . ': ' . ($payment->pos_balance > 0 ? $this->tec->formatMoney($payment->pos_balance) : 0) . '</td>';
+                                        $pm = !empty($payment->paid_by) ? lang($payment->paid_by) : '';
+                                        if ($pm && !in_array($pm, $pay_methods, true)) {
+                                            $pay_methods[] = $pm;
                                         }
-                                        if (($payment->paid_by == 'CC' || $payment->paid_by == 'ppp' || $payment->paid_by == 'stripe')) {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($payment->paid_by) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->pos_paid == 0 ? $payment->amount : $payment->pos_paid) . '</td>';
-                                            if ($payment->cc_no) {
-                                                echo '<td style="padding-left:15px;">' . lang('no.') . ': ' . 'xxxx xxxx xxxx ' . substr($payment->cc_no, -4) . '</td>';
-                                                echo '<td style="padding-left:15px;">' . lang('name') . ': ' . $payment->cc_holder . '</td>';
-                                            }
+                                        $paid_val = (float) ($payment->pos_paid > 0 ? $payment->pos_paid : $payment->amount);
+                                        $customer_paid += $paid_val;
+                                        if ((float) $payment->pos_balance > 0) {
+                                            $return_change += (float) $payment->pos_balance;
                                         }
-                                        if ($payment->paid_by == 'credit') {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang('credit') . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->amount) . '</td>';
-                                        }
-                                        if ($payment->paid_by == 'Cheque' || $payment->paid_by == 'cheque' && $payment->cheque_no) {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($payment->paid_by) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->pos_paid) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('cheque_no') . ': ' . $payment->cheque_no . '</td>';
-                                        }
-                                        if ($payment->paid_by == 'gift_card' && $payment->pos_paid) {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($payment->paid_by) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('no.') . ': ' . $payment->gc_no . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->pos_paid) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('balance') . ': ' . ($payment->pos_balance > 0 ? $this->tec->formatMoney($payment->pos_balance) : 0) . '</td>';
-                                        }
-                                        if ($payment->paid_by == 'other' && $payment->amount) {
-                                            echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($payment->paid_by) . '</td>';
-                                            echo '<td style="padding-left:15px;">' . lang('amount') . ': ' . $this->tec->formatMoney($payment->pos_paid == 0 ? $payment->amount : $payment->pos_paid) . '</td>';
-                                            echo $payment->note ? '</tr><td colspan="2">' . lang('payment_note') . ': ' . $payment->note . '</td>' : '';
-                                        }
-                                        echo '</tr>';
                                     }
-                                    echo '</tbody></table>';
+                                    if ($return_change <= 0 && $customer_paid > $bill_total) {
+                                        $return_change = $customer_paid - $bill_total;
+                                    }
                                 } elseif (!empty($inv->paid_by)) {
-                                    echo '<table class="table table-striped table-condensed" style="margin-top:10px;"><tbody><tr>';
-                                    echo '<td style="padding-left:15px;">' . lang('paid_by') . ': ' . lang($inv->paid_by) . '</td>';
-                                    echo '<td style="padding-left:15px;">' . lang('status') . ': ' . lang($inv->status) . '</td>';
-                                    echo '</tr></tbody></table>';
+                                    $pay_methods[] = lang($inv->paid_by);
+                                    $customer_paid = (float) $inv->paid;
                                 }
-
                                 ?>
+                                <table class="table table-striped table-condensed" style="margin-top:10px;">
+                                    <tbody>
+                                        <?php if (!empty($pay_methods)) { ?>
+                                        <tr>
+                                            <th class="text-left"><?= lang('paid_by'); ?></th>
+                                            <td class="text-right"><?= implode(', ', $pay_methods); ?></td>
+                                        </tr>
+                                        <?php } ?>
+                                        <tr>
+                                            <th class="text-left"><?= lang('total_bill'); ?></th>
+                                            <td class="text-right"><strong><?= $this->tec->formatMoney($bill_total); ?></strong></td>
+                                        </tr>
+                                        <tr>
+                                            <th class="text-left"><?= lang('customer_paid'); ?></th>
+                                            <td class="text-right"><strong><?= $this->tec->formatMoney($customer_paid); ?></strong></td>
+                                        </tr>
+                                        <tr>
+                                            <th class="text-left"><?= lang('return_change'); ?></th>
+                                            <td class="text-right"><strong><?= $this->tec->formatMoney($return_change); ?></strong></td>
+                                        </tr>
+                                        <?php if ($inv->paid < $bill_total) { ?>
+                                        <tr>
+                                            <th class="text-left"><?= lang('due_amount'); ?></th>
+                                            <td class="text-right"><strong><?= $this->tec->formatMoney($bill_total - $inv->paid); ?></strong></td>
+                                        </tr>
+                                        <?php } ?>
+                                    </tbody>
+                                </table>
 
                                 <?= $inv->note ? '<p style="margin-top:10px; text-align: center;">' . $this->tec->decode_html($inv->note) . '</p>' : ''; ?>
                                 <?php if (!empty($store->receipt_footer)) { ?>

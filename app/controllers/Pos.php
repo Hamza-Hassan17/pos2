@@ -488,15 +488,25 @@ class Pos extends MY_Controller
             if (!in_array($paid_by, ['cash', 'CC', 'credit'], true)) {
                 $paid_by = 'cash';
             }
-            $paid        = ($paid_by === 'credit') ? 0 : ($this->input->post('amount') ? $this->input->post('amount') : 0);
-            $round_total = $this->tec->roundNumber($grand_total, $this->Settings->rounding);
-            $rounding    = $this->tec->formatDecimal(($round_total - $grand_total));
+            $round_total   = $this->tec->roundNumber($grand_total, $this->Settings->rounding);
+            $rounding      = $this->tec->formatDecimal(($round_total - $grand_total));
+            $bill_total    = (float) $this->tec->formatDecimal($round_total, 4);
+            $raw_amount    = str_replace(',', '.', trim((string) $this->input->post('amount')));
+            $customer_paid = ($paid_by === 'credit' || $raw_amount === '' || !is_numeric($raw_amount))
+                ? 0.0
+                : max(0.0, (float) $this->tec->formatDecimal($raw_amount, 4));
+            $change_return = ($paid_by !== 'credit' && $customer_paid > $bill_total)
+                ? $this->tec->formatDecimal($customer_paid - $bill_total, 4)
+                : 0;
+            $paid          = ($paid_by === 'credit')
+                ? 0
+                : $this->tec->formatDecimal(($customer_paid > $bill_total ? $bill_total : $customer_paid), 4);
             if (!$eid) {
                 $status = 'due';
                 if ($paid_by !== 'credit') {
-                    if ($this->tec->formatDecimal($round_total) <= $this->tec->formatDecimal($paid)) {
+                    if ($this->tec->formatDecimal($round_total) <= $this->tec->formatDecimal($customer_paid)) {
                         $status = 'paid';
-                    } elseif ($this->tec->formatDecimal($round_total) > $this->tec->formatDecimal($paid) && $paid > 0) {
+                    } elseif ($this->tec->formatDecimal($round_total) > $this->tec->formatDecimal($customer_paid) && $customer_paid > 0) {
                         $status = 'partial';
                     }
                 }
@@ -530,11 +540,10 @@ class Pos extends MY_Controller
                 $data['store_id'] = $this->session->userdata('store_id');
             }
 
-            if (!$eid && !$suspend && $paid_by !== 'credit' && $paid > 0) {
-                $amount  = $this->tec->formatDecimal(($paid > $grand_total ? ($paid - $this->input->post('balance_amount')) : $paid), 4);
+            if (!$eid && !$suspend && $paid_by !== 'credit' && $customer_paid > 0) {
                 $payment = [
                     'date'        => $date,
-                    'amount'      => $amount,
+                    'amount'      => $paid,
                     'customer_id' => $customer_id,
                     'paid_by'     => $paid_by,
                     'cheque_no'   => '',
@@ -548,10 +557,9 @@ class Pos extends MY_Controller
                     'created_by'  => $this->session->userdata('user_id'),
                     'store_id'    => $this->session->userdata('store_id'),
                     'note'        => $this->input->post('payment_note'),
-                    'pos_paid'    => $this->tec->formatDecimal($this->input->post('amount'), 4),
-                    'pos_balance' => $this->tec->formatDecimal($this->input->post('balance_amount'), 4),
+                    'pos_paid'    => $this->tec->formatDecimal($customer_paid, 4),
+                    'pos_balance' => $change_return,
                 ];
-                $data['paid'] = $amount;
             } else {
                 $payment = [];
             }
