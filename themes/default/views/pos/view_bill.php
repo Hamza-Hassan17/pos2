@@ -24,42 +24,25 @@
         .bill {
             min-height: 600px;
             background: #FFF;
-            margin: 20px 20px 0 20px;
-        }
-        .content { display: none; }
-        .with-promo-space .wrap {
-            margin: 0;
-            padding: 0;
-            padding-right: 480px;
-            overflow: hidden;
-        }
-        .with-promo-space .main {
-            margin: 20px -500px 0 auto;
-            width: 100%;
-        }
-        .with-promo-space .content {
-            display: block;
-            padding-right: 40px;
-        }
-        .with-promo-space .bill {
-            width: 450px;
-            float: left;
-            min-height: 600px;
+            margin: 15px auto 0 auto;
+            max-width: 960px;
+            width: calc(100% - 30px);
         }
         td { vertical-align: middle !important; }
         #product-list {
             display: block;
-            overflow: hidden;
-            min-height: 486px;
+            overflow-y: auto;
+            min-height: 440px;
             border: 1px solid #ddd;
             padding: 20px 20px 0 20px;
         }
+        #billTable { font-size: 16px; }
+        #billTable tr.qty-multi > td { background-color: #fff3cd !important; font-weight: bold; }
         #totals { border-top: 1px solid #ddd; }
-        .preview_frame { width: 100%; }
+        #totalTable td { font-size: 16px; padding-top: 8px; padding-bottom: 8px; }
         @media print {
             .wrap { padding: 0; width: 100%; }
-            .main { display: none; margin: 0; }
-            .bill { width: 90%; margin-left: auto; margin-right: auto; height: auto !important; }
+            .bill { width: 95%; margin-left: auto; margin-right: auto; height: auto !important; }
             .bill, #product-list, #billTable { width: 100%; height: auto !important; min-height: 200px; }
             #billTable td { border-bottom: 1px solid #CCC; }
             #totals td { border: 1px solid #CCC !important; border-color: #CCC !important; }
@@ -86,8 +69,7 @@
     </style>
     <?php } ?>
 </head>
-<body class="with-promo-space">
-<!-- just remove the class with-promo-space from body to make it full page -->
+<body>
 <noscript>
     <div class="global-site-notice noscript">
         <div class="notice-inner">
@@ -120,36 +102,33 @@
                         <?= lang('total_items'); ?>
                     </td>
                     <td style="text-align:right; padding-right:10px; font-weight:bold;"><span id="count">0</span></td>
-                    <td style="padding-left:10px; text-align:left;"><?= lang('total'); ?></td>
+                    <td style="padding-left:10px; text-align:left;"><?= lang('total_bill'); ?></td>
                     <td style="border-right: 1px solid #ddd; text-align:right; padding-right:10px; font-weight:bold;">
                         <span id="total">0.00</span></td>
                 </tr>
                 <tr>
-                    <td style="border-left: 1px solid #ddd; padding-left:10px; text-align:left; "><?= lang('discount'); ?></td>
+                    <td style="border-left: 1px solid #ddd; padding-left:10px; text-align:left; font-weight:normal;">
+                        <?= lang('customer_paid'); ?>
+                    </td>
                     <td style="text-align:right; padding-right:10px; font-weight:bold;">
-                        <span id="ds_con">0.00</span></td>
-                    <td style="padding-left:10px; text-align:left; font-weight:normal;"><?= lang('order_tax'); ?></td>
-                    <td style="border-right: 1px solid #ddd; text-align:right; padding-right:10px; font-weight:bold;"><span id="ts_con">0.00</span></td>
+                        <span id="customer-paid">0.00</span></td>
+                    <td style="padding-left:10px; text-align:left; font-weight:normal;">
+                        <?= lang('return_change'); ?>
+                    </td>
+                    <td style="border-right: 1px solid #ddd; text-align:right; padding-right:10px; font-weight:bold;">
+                        <span id="return-change">0.00</span></td>
                 </tr>
                 <tr>
                     <td colspan="2"
-                        style="padding: 5px 0px 5px 10px; text-align:left; font-size: 1.4em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
+                        style="padding: 8px 0px 8px 10px; text-align:left; font-size: 1.5em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
                         <?= lang('total_payable'); ?>
                     </td>
                     <td colspan="2"
-                        style="text-align:right; padding:5px 10px 5px 0px; font-size: 1.4em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
+                        style="text-align:right; padding:8px 10px 8px 0px; font-size: 1.5em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
                         <span id="total-payable">0.00</span></td>
                 </tr>
                 </tbody>
             </table>
-            <div class="clearfix"></div>
-        </div>
-    </div>
-    <div class="main">
-        <div class="content">
-            <!-- you can display any promotional content by editing themes/yourtheme/views/promotions.php -->
-            <iframe class="preview_frame" src="<?= site_url('pos/promotions'); ?>" name="preview-frame"
-                    frameborder="0" noresize="noresize"></iframe>
             <div class="clearfix"></div>
         </div>
     </div>
@@ -170,26 +149,63 @@
     function widthFunctions(e) {
         var wh = $(window).height(),
             tT = $('#totalTable').outerHeight(true);
-        $('#bill').css("height", (wh - 42));
-        $('#product-list').css("height", (wh - tT - 42));
-        $('.preview_frame').css("height", (wh - 42));
+        $('#bill').css("height", (wh - 30));
+        $('#product-list').css("height", (wh - tT - 30));
     }
     $(window).bind("resize", widthFunctions);
     $(window).bind("load", widthFunctions);
+    $(window).on("storage", function () {
+        loadItems();
+    });
     $(document).ready(function () {
         loadItems();
         window.setInterval(function () {
             loadItems();
-        }, 1000);
+        }, 500);
     });
-    function formatDecimal(x) {
-        return parseFloat(parseFloat(x).toFixed(Settings.decimals));
+    function formatDecimal(x, d) {
+        var prec = d !== undefined ? d : Settings.decimals;
+        return parseFloat(parseFloat(x).toFixed(prec));
+    }
+    function roundNumber(number, toref) {
+        switch (toref) {
+            case 1:
+                return formatDecimal(Math.round(number * 20) / 20);
+            case 2:
+                return formatDecimal(Math.round(number * 2) / 2);
+            case 3:
+                return formatDecimal(Math.round(number));
+            case 4:
+                return formatDecimal(Math.ceil(number));
+            default:
+                return number;
+        }
     }
     function loadItems() {
-    if (count == 1) {
-        spositems = {};
-    }
-    if (get('spositems')) {
+        var rawItems = get('spositems');
+        var parsedItems = null;
+        if (rawItems) {
+            try {
+                parsedItems = JSON.parse(rawItems);
+            } catch (e) {
+                parsedItems = null;
+            }
+        }
+        var keys = parsedItems ? Object.keys(parsedItems) : [];
+
+        $("#billTable tbody").empty();
+        if (!parsedItems || keys.length === 0) {
+            total = 0;
+            count = 1;
+            an = 1;
+            $("#count").text('0');
+            $("#total").text(formatMoney(0));
+            $("#total-payable").text(formatMoney(0));
+            $("#customer-paid").text(formatMoney(0));
+            $("#return-change").text(formatMoney(0));
+            return;
+        }
+
         total = 0;
         count = 1;
         an = 1;
@@ -199,87 +215,111 @@
         order_discount = 0;
         total_discount = 0;
 
-        $("#billTable tbody").empty();
-        spositems = JSON.parse(get('spositems'));
+        var sortable = [];
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (parsedItems[k] && parsedItems[k].row) {
+                sortable.push([parsedItems[k].id || k, parsedItems[k]]);
+            }
+        }
+        sortable.sort(function (a, b) {
+            return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+        });
 
-        $.each(spositems, function () {
-
-            var item = this;
-            var item_id = Settings.item_addition == 1 ? item.item_id : item.id;
-            spositems[item_id] = item;
-
-            var product_id = item.row.id, item_type = item.row.type, item_tax_method = parseFloat(item.row.tax_method), combo_items = item.combo_items, item_qty = item.row.qty, item_aqty = parseFloat(item.row.quantity), item_type = item.row.type, item_ds = item.row.discount, item_code = item.row.code, item_name = item.row.name.replace(/"/g, "&#034;").replace(/'/g, "&#039;");
+        $.each(sortable, function () {
+            var item = this[1];
+            var item_tax_method = parseFloat(item.row.tax_method),
+                item_qty = parseFloat(item.row.qty),
+                item_ds = item.row.discount,
+                item_code = item.row.code,
+                item_name = item.row.name.replace(/"/g, "&#034;").replace(/'/g, "&#039;");
             var unit_price = parseFloat(item.row.real_unit_price);
 
-            var ds = item_ds ? item_ds : '0';
-            var item_discount = formatDecimal(ds);
+            var ds = item_ds ? String(item_ds) : '0';
+            var item_discount = formatDecimal(ds, 4);
             if (ds.indexOf("%") !== -1) {
                 var pds = ds.split("%");
                 if (!isNaN(pds[0])) {
-                    item_discount = formatDecimal(parseFloat(((unit_price) * parseFloat(pds[0])) / 100));
+                    item_discount = formatDecimal(parseFloat((unit_price * parseFloat(pds[0])) / 100), 4);
                 }
             }
 
-            product_discount += formatDecimal(item_discount * item_qty);
-            unit_price = formatDecimal(unit_price-item_discount);
+            product_discount += formatDecimal(item_discount * item_qty, 4);
+            unit_price = formatDecimal(unit_price - item_discount, 4);
             var item_price = unit_price;
-            var pr_tax = parseInt(item.row.tax), pr_tax_val = 0;
+            var pr_tax = parseFloat(item.row.tax), pr_tax_val = 0;
 
-            if (pr_tax !== null && pr_tax != 0) {
+            if (pr_tax && !isNaN(pr_tax) && pr_tax != 0) {
                 if (item_tax_method == 0) {
-                    pr_tax_val = formatDecimal((unit_price * parseFloat(pr_tax)) / (100+parseFloat(pr_tax)));
+                    pr_tax_val = formatDecimal((unit_price * pr_tax) / (100 + pr_tax), 4);
                     item_price -= pr_tax_val;
-                    tax = '<?= lang('inclusive'); ?>';
                 } else {
-                    pr_tax_val = formatDecimal((unit_price * parseFloat(pr_tax)) / 100);
-                    tax = '<?= lang('exclusive'); ?>';
+                    pr_tax_val = formatDecimal((unit_price * pr_tax) / 100, 4);
                 }
             }
-            product_tax += formatDecimal(pr_tax_val * item_qty);
-            unit_price = formatDecimal(unit_price+item_discount);
+            product_tax += formatDecimal(pr_tax_val * item_qty, 4);
 
-            var row_no = (new Date).getTime();
+            var display_unit = parseFloat(item_price) + parseFloat(pr_tax_val);
+            var line_subtotal = formatDecimal(display_unit * item_qty, 4);
             var newTr = $('<tr></tr>');
+            if (item_qty > 1) {
+                newTr.addClass('qty-multi');
+            }
             tr_html = '<td>' + item_name + ' (' + item_code + ')</td>';
-            tr_html += '<td class="text-right">' + formatMoney(parseFloat(item_price) + parseFloat(pr_tax_val)) + '</td>';
+            tr_html += '<td class="text-right">' + formatMoney(display_unit) + '</td>';
             tr_html += '<td class="text-center">' + formatDecimal(item_qty) + '</td>';
-            tr_html += '<td class="text-right">' + formatMoney(((parseFloat(item_price) + parseFloat(pr_tax_val)) * parseFloat(item_qty))) + '</td>';
+            tr_html += '<td class="text-right">' + formatMoney(line_subtotal) + '</td>';
             newTr.html(tr_html);
             newTr.prependTo("#billTable");
-            total += ((parseFloat(item_price) + parseFloat(pr_tax_val)) * parseFloat(item_qty));
-            count += parseFloat(item_qty);
+            total += line_subtotal;
+            count += item_qty;
             an++;
-            // $('#list-table-div').scrollTop(0);
         });
 
-
-        var ds = get('spos_discount') ? get('spos_discount') : ($('#discount_val').val() ? $('#discount_val').val() : '0');
+        var ds = get('spos_discount') ? String(get('spos_discount')) : '0';
         if (ds.indexOf("%") !== -1) {
             var pds = ds.split("%");
-            order_discount = (total*parseFloat(pds[0]))/100;
+            order_discount = (total * parseFloat(pds[0])) / 100;
         } else {
-            order_discount = parseFloat(ds);
+            order_discount = parseFloat(ds) || 0;
         }
-        $("#ds_con").text('('+formatMoney(product_discount)+') '+formatMoney(order_discount));
 
-        var ts = get('spos_tax') ? get('spos_tax') : $('#tax_val').val();
+        var ts = get('spos_tax') ? String(get('spos_tax')) : '0';
+        var order_tax = 0;
         if (ts.indexOf("%") !== -1) {
             var pts = ts.split("%");
-            order_tax = ((total-order_discount)*parseFloat(pts[0]))/100;
+            order_tax = ((total - order_discount) * parseFloat(pts[0])) / 100;
         } else {
-            order_tax = parseFloat(ts);
+            order_tax = parseFloat(ts) || 0;
         }
-        $("#ts_con").text(formatMoney(order_tax));
 
         var g_total = total - parseFloat(order_discount) + parseFloat(order_tax);
-        grand_total = formatMoney(g_total);
-          $("#total-payable").text(grand_total);
-         $("#total").text(formatMoney(total));
-         $("#count").text((an-1)+' ('+formatMoney(count-1)+')');
+        var bill_total = g_total;
+        if (Settings.rounding != 0) {
+            bill_total = roundNumber(g_total, parseInt(Settings.rounding, 10));
+        }
 
-        $('#add_item').focus();
+        var customer_paid = 0;
+        var return_change = 0;
+        var rawPay = get('spos_payment');
+        if (rawPay) {
+            try {
+                var payState = JSON.parse(rawPay);
+                if (payState && typeof payState === 'object') {
+                    customer_paid = parseFloat(payState.paid) || 0;
+                    if (payState.has_input) {
+                        return_change = formatDecimal(customer_paid - bill_total, 4);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        $("#total-payable").text(formatMoney(bill_total));
+        $("#total").text(formatMoney(bill_total));
+        $("#count").text((an - 1) + ' (' + formatMoney(count - 1) + ')');
+        $("#customer-paid").text(formatMoney(customer_paid));
+        $("#return-change").text(formatMoney(return_change));
     }
-}
     function formatMoney(x, symbol) {
         if (!symbol) {
             symbol = "";

@@ -672,6 +672,9 @@ $(document).ready(function () {
                 if (get('spos_customer')) {
                   remove('spos_customer');
                 }
+                if (get('spos_payment')) {
+                  remove('spos_payment');
+                }
                 window.location.href = base_url + 'pos';
               } else {
                 bootbox.alert(lang.wrong_pin);
@@ -708,6 +711,9 @@ $(document).ready(function () {
           }
           if (get('spos_customer')) {
             remove('spos_customer');
+          }
+          if (get('spos_payment')) {
+            remove('spos_payment');
           }
           window.location.href = base_url + 'pos';
         }
@@ -1258,6 +1264,19 @@ $(document).ready(function () {
     $('#balance_val').val(formatDecimal(returnAmt, 4));
     total_paid = paidVal;
     grand_total = payable;
+    if ($('#payModal').is(':visible')) {
+      store(
+        'spos_payment',
+        JSON.stringify({
+          bill: payable,
+          paid: paidVal,
+          change: returnAmt,
+          diff: diff,
+          paid_by: $('#paid_by').val() || 'cash',
+          has_input: raw !== '',
+        })
+      );
+    }
   }
 
   $('#payModal').on('shown.bs.modal', function (e) {
@@ -1276,6 +1295,9 @@ $(document).ready(function () {
   });
   $('#payModal').on('hidden.bs.modal', function (e) {
     $('#amount').val('');
+    if (get('spos_payment')) {
+      remove('spos_payment');
+    }
     updatePaymentSummary();
   });
 
@@ -1599,6 +1621,9 @@ function display_keyboards() {
       },
       customLayout: {
         default: ['1 2 3 {b}', '4 5 6 . {clear}', '7 8 9 0 %', '{accept} {cancel}'],
+      },
+      change: function (e, keyboard, el) {
+        $(el).trigger('input');
       },
     });
   }

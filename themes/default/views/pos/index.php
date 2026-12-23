@@ -1049,6 +1049,7 @@
             if (get('spos_note')) { remove('spos_note'); }
             if (get('spos_customer')) { remove('spos_customer'); }
             if (get('amount')) { remove('amount'); }
+            if (get('spos_payment')) { remove('spos_payment'); }
             <?php $this->tec->unset_data('rmspos');
         } ?>
 
@@ -1059,6 +1060,7 @@
                 if (get('spos_note')) { remove('spos_note'); }
                 if (get('spos_customer')) { remove('spos_customer'); }
                 if (get('amount')) { remove('amount'); }
+                if (get('spos_payment')) { remove('spos_payment'); }
                 remove('rmspos');
             }
             <?php if ($sid) { ?>
