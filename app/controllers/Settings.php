@@ -480,6 +480,8 @@ class Settings extends MY_Controller
         // $this->form_validation->set_rules('bill_footer', lang('bill_footer'), 'required');
 
         if ($this->form_validation->run() == true) {
+            $this->site->ensureCustomerDisplayColumns();
+            $cd_lang = $this->input->post('customer_display_lang') === 'en' ? 'en' : 'de';
             $data = [
                 'site_name'         => DEMO ? 'SimplePOS' : $this->input->post('site_name'),
                 'language'          => $this->input->post('language'),
@@ -555,6 +557,12 @@ class Settings extends MY_Controller
                 'weight_start'           => $this->input->post('weight_start'),
                 'weight_chars'           => $this->input->post('weight_chars'),
                 'weight_divide_by'       => $this->input->post('weight_divide_by'),
+                'customer_display_lang'       => $cd_lang,
+                'customer_display_title'      => $this->input->post('customer_display_title'),
+                'customer_display_heading_de' => $this->input->post('customer_display_heading_de'),
+                'customer_display_message_de' => $this->input->post('customer_display_message_de'),
+                'customer_display_heading_en' => $this->input->post('customer_display_heading_en'),
+                'customer_display_message_en' => $this->input->post('customer_display_message_en'),
             ];
             if ($this->input->post('smtp_pass')) {
                 $data['smtp_pass'] = $this->input->post('smtp_pass');
@@ -602,8 +610,9 @@ class Settings extends MY_Controller
             $this->load->helper('timezone');
             $this->data['timezones']  = get_timezones();
             $this->data['error']      = (validation_errors()) ? validation_errors() : $this->session->flashdata('error');
-            $this->data['settings']   = $this->site->getSettings();
-            $this->data['customers']  = $this->site->getAllCustomers();
+            $this->data['settings']         = $this->site->getSettings();
+            $this->data['customer_display'] = $this->site->getCustomerDisplaySettings();
+            $this->data['customers']        = $this->site->getAllCustomers();
             $this->data['categories'] = $this->site->getAllCategories();
             $this->data['printers']   = $this->site->getAllPrinters();
             $this->data['page_title'] = lang('settings');

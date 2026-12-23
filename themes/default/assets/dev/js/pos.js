@@ -1459,6 +1459,24 @@ $(document).ready(function () {
     store('spos_note', n);
     $('#spos_note').val(n);
   });
+  function updateBillLangBadge() {
+    var bl = get('spos_bill_lang') || 'de';
+    $('#bill-lang-badge').text(String(bl).toUpperCase());
+  }
+  updateBillLangBadge();
+  $('#toggle-bill-lang').click(function (e) {
+    e.preventDefault();
+    var current = get('spos_bill_lang') || 'de';
+    var next = current === 'de' ? 'en' : 'de';
+    store('spos_bill_lang', next);
+    updateBillLangBadge();
+  });
+  $(window).on('storage', function (e) {
+    if (!e.originalEvent || e.originalEvent.key === 'spos_bill_lang') {
+      updateBillLangBadge();
+    }
+  });
+
   if ((spos_note = get('spos_note'))) {
     $('#note').val(spos_note);
     $('#snote').val(spos_note);

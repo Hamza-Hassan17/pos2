@@ -627,6 +627,47 @@
                                 <div class="clearfix"></div>
                                 </div>
                             </div>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="well well-sm">
+                                        <h4><?= lang('customer_display_settings'); ?></h4>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <?= lang('customer_display_title', 'customer_display_title'); ?>
+                                                <?= form_input('customer_display_title', set_value('customer_display_title', $customer_display->title), 'class="form-control" id="customer_display_title"'); ?>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <?= lang('customer_display_lang', 'customer_display_lang'); ?>
+                                                <?php $cd_langs = ['de' => 'Deutsch (DE)', 'en' => 'English (EN)']; ?>
+                                                <?= form_dropdown('customer_display_lang', $cd_langs, set_value('customer_display_lang', $customer_display->lang), 'class="form-control select2" style="width:100%;" id="customer_display_lang"'); ?>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <?= lang('customer_display_heading_de', 'customer_display_heading_de'); ?>
+                                                <?= form_input('customer_display_heading_de', set_value('customer_display_heading_de', $customer_display->heading_de), 'class="form-control" id="customer_display_heading_de"'); ?>
+                                            </div>
+                                            <div class="form-group">
+                                                <?= lang('customer_display_message_de', 'customer_display_message_de'); ?>
+                                                <?= form_textarea('customer_display_message_de', set_value('customer_display_message_de', $customer_display->message_de), 'class="form-control" rows="4" id="customer_display_message_de"'); ?>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <?= lang('customer_display_heading_en', 'customer_display_heading_en'); ?>
+                                                <?= form_input('customer_display_heading_en', set_value('customer_display_heading_en', $customer_display->heading_en), 'class="form-control" id="customer_display_heading_en"'); ?>
+                                            </div>
+                                            <div class="form-group">
+                                                <?= lang('customer_display_message_en', 'customer_display_message_en'); ?>
+                                                <?= form_textarea('customer_display_message_en', set_value('customer_display_message_en', $customer_display->message_en), 'class="form-control" rows="4" id="customer_display_message_en"'); ?>
+                                            </div>
+                                        </div>
+                                        <div class="clearfix"></div>
+                                    </div>
+                                </div>
+                            </div>
                             <?= form_submit('update', lang('update_settings'), 'class="btn btn-primary"'); ?>
                             <?= form_close(); ?>
                         </div>

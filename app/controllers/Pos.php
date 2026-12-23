@@ -1241,6 +1241,7 @@ class Pos extends MY_Controller
 
     public function view_bill()
     {
+        $this->data['customer_display'] = $this->site->getCustomerDisplaySettings();
         $this->load->view($this->theme . 'pos/view_bill', $this->data);
     }
 }

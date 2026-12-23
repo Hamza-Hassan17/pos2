@@ -69,7 +69,8 @@
                             <li><a href="<?= site_url('settings'); ?>"><i class="fa fa-cogs"></i></a></li>
                             <?php } ?>
                             <?php if ($this->db->dbdriver != 'sqlite3') { ?>
-                            <li><a href="<?= site_url('pos/view_bill'); ?>" target="_blank"><i class="fa fa-desktop"></i></a></li>
+                            <li><a href="<?= site_url('pos/view_bill'); ?>" target="_blank" title="Customer Display"><i class="fa fa-desktop"></i></a></li>
+                            <li><a href="#" id="toggle-bill-lang" title="Customer Display Language (DE / EN)"><i class="fa fa-language"></i> <span id="bill-lang-badge">DE</span></a></li>
                             <?php } ?>
                             <li class="hidden-xs hidden-sm"><a href="<?= site_url('pos/shortcuts'); ?>" data-toggle="ajax"><i class="fa fa-key"></i></a></li>
                             <li><a href="<?= site_url('pos/register_details'); ?>" data-toggle="ajax"><?= lang('register_details'); ?></a></li>

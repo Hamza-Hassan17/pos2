@@ -10,40 +10,119 @@
     <meta http-equiv="pragma" content="no-cache"/>
     <link href="<?= $assets ?>dist/css/styles.css" rel="stylesheet" type="text/css" />
     <style type="text/css">
+        * { box-sizing: border-box; }
         html, body {
-            background: #F9F9F9;
+            background: #F4F6F9;
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
-            min-width: 400px;
-            color: #333;
+            min-width: 600px;
+            color: #222;
+            overflow: hidden;
         }
         a { outline: none; }
-        h2 { margin: 20px 0; }
+        .wrap {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            padding: 14px;
+            gap: 14px;
+        }
         .bill {
-            min-height: 600px;
+            flex: 0 0 68%;
+            max-width: 68%;
+            height: 100%;
             background: #FFF;
-            margin: 15px auto 0 auto;
-            max-width: 960px;
-            width: calc(100% - 30px);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .message-panel {
+            flex: 1 1 32%;
+            max-width: 32%;
+            height: 100%;
+            background: #FFF;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 20px;
+            position: relative;
+        }
+        .lang-switcher {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .lang-btn {
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+            color: #333;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .lang-btn.active {
+            background: #222;
+            color: #fff;
+            border-color: #222;
+        }
+        .message-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 10px 8px;
+        }
+        .message-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #333;
+            margin-bottom: 24px;
+        }
+        .message-heading {
+            font-size: 26px;
+            font-weight: 600;
+            color: #111;
+            margin: 0 0 14px 0;
+            line-height: 1.3;
+        }
+        .message-body {
+            font-size: 16px;
+            color: #555;
+            line-height: 1.6;
+            white-space: pre-line;
+            margin: 0;
         }
         td { vertical-align: middle !important; }
         #product-list {
+            flex: 1 1 auto;
             display: block;
             overflow-y: auto;
-            min-height: 440px;
-            border: 1px solid #ddd;
-            padding: 20px 20px 0 20px;
+            padding: 16px 18px 0 18px;
         }
-        #billTable { font-size: 16px; }
+        #billTable { font-size: 18px; }
+        #billTable th { font-size: 16px; }
         #billTable tr.qty-multi > td { background-color: #fff3cd !important; font-weight: bold; }
-        #totals { border-top: 1px solid #ddd; }
-        #totalTable td { font-size: 16px; padding-top: 8px; padding-bottom: 8px; }
+        #totals {
+            flex: 0 0 auto;
+            border-top: 1px solid #ddd;
+        }
+        #totalTable td { font-size: 17px; padding-top: 9px; padding-bottom: 9px; }
         @media print {
-            .wrap { padding: 0; width: 100%; }
-            .bill { width: 95%; margin-left: auto; margin-right: auto; height: auto !important; }
-            .bill, #product-list, #billTable { width: 100%; height: auto !important; min-height: 200px; }
+            .wrap { display: block; padding: 0; height: auto; }
+            .message-panel, .lang-switcher { display: none !important; }
+            .bill { width: 95%; max-width: 100%; height: auto !important; border: none; }
+            #product-list, #billTable { width: 100%; height: auto !important; overflow: visible; }
             #billTable td { border-bottom: 1px solid #CCC; }
             #totals td { border: 1px solid #CCC !important; border-color: #CCC !important; }
         }
@@ -85,51 +164,61 @@
             <table style="margin-bottom: 0;" id="billTable" class="table table-striped table-condensed">
                 <thead>
                 <tr>
-                    <th width="50%" class="text-center"><?= lang('product'); ?></th>
-                    <th width="15%" class="text-center"><?= lang('price'); ?></th>
-                    <th width="15%" class="text-center"><?= lang('qty'); ?></th>
-                    <th width="20%" class="text-center"><?= lang('subtotal'); ?></th>
+                    <th width="50%" class="text-center" id="lbl-product">Produkt</th>
+                    <th width="15%" class="text-center" id="lbl-price">Preis</th>
+                    <th width="15%" class="text-center" id="lbl-qty">Menge</th>
+                    <th width="20%" class="text-center" id="lbl-subtotal">Zwischensumme</th>
                 </tr>
                 </thead>
                 <tbody></tbody>
             </table>
         </div>
         <div id="totals">
-            <table style="width:100%; float:right; padding:5px; color:#000; background: #FFF;" id="totalTable">
+            <table style="width:100%; color:#000; background: #FFF; margin: 0;" id="totalTable">
                 <tbody>
                 <tr>
-                    <td style="border-left: 1px solid #ddd; padding-left:10px; text-align:left; font-weight:normal;">
-                        <?= lang('total_items'); ?>
+                    <td style="padding-left:14px; text-align:left; font-weight:normal;" id="lbl-total-items">
+                        Artikel gesamt
                     </td>
-                    <td style="text-align:right; padding-right:10px; font-weight:bold;"><span id="count">0</span></td>
-                    <td style="padding-left:10px; text-align:left;"><?= lang('total_bill'); ?></td>
-                    <td style="border-right: 1px solid #ddd; text-align:right; padding-right:10px; font-weight:bold;">
+                    <td style="text-align:right; padding-right:14px; font-weight:bold;"><span id="count">0</span></td>
+                    <td style="padding-left:14px; text-align:left;" id="lbl-total-bill">Gesamtbetrag</td>
+                    <td style="text-align:right; padding-right:14px; font-weight:bold;">
                         <span id="total">0.00</span></td>
                 </tr>
                 <tr>
-                    <td style="border-left: 1px solid #ddd; padding-left:10px; text-align:left; font-weight:normal;">
-                        <?= lang('customer_paid'); ?>
+                    <td style="padding-left:14px; text-align:left; font-weight:normal;" id="lbl-customer-paid">
+                        Bezahlt
                     </td>
-                    <td style="text-align:right; padding-right:10px; font-weight:bold;">
+                    <td style="text-align:right; padding-right:14px; font-weight:bold;">
                         <span id="customer-paid">0.00</span></td>
-                    <td style="padding-left:10px; text-align:left; font-weight:normal;">
-                        <?= lang('return_change'); ?>
+                    <td style="padding-left:14px; text-align:left; font-weight:normal;" id="lbl-return-change">
+                        Rückgeld
                     </td>
-                    <td style="border-right: 1px solid #ddd; text-align:right; padding-right:10px; font-weight:bold;">
+                    <td style="text-align:right; padding-right:14px; font-weight:bold;">
                         <span id="return-change">0.00</span></td>
                 </tr>
                 <tr>
                     <td colspan="2"
-                        style="padding: 8px 0px 8px 10px; text-align:left; font-size: 1.5em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
-                        <?= lang('total_payable'); ?>
+                        style="padding: 10px 0px 10px 14px; text-align:left; font-size: 1.5em; border-top: 1px solid #333; font-weight:bold; background:#333; color:#FFF;" id="lbl-total-payable">
+                        Zu zahlen
                     </td>
                     <td colspan="2"
-                        style="text-align:right; padding:8px 10px 8px 0px; font-size: 1.5em; border: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
+                        style="text-align:right; padding:10px 14px 10px 0px; font-size: 1.5em; border-top: 1px solid #333; font-weight:bold; background:#333; color:#FFF;">
                         <span id="total-payable">0.00</span></td>
                 </tr>
                 </tbody>
             </table>
-            <div class="clearfix"></div>
+        </div>
+    </div>
+    <div class="message-panel">
+        <div class="lang-switcher">
+            <button type="button" class="lang-btn" id="bill-lang-de" data-lang="de">DE</button>
+            <button type="button" class="lang-btn" id="bill-lang-en" data-lang="en">EN</button>
+        </div>
+        <div class="message-content">
+            <div class="message-title" id="cd-title"><?= html_escape($customer_display->title); ?></div>
+            <h2 class="message-heading" id="cd-heading"></h2>
+            <p class="message-body" id="cd-message"></p>
         </div>
     </div>
 </div>
@@ -141,25 +230,85 @@
     var dateformat = '<?=$Settings->dateformat;?>', timeformat = '<?= $Settings->timeformat ?>';
     <?php unset($Settings->protocol, $Settings->smtp_host, $Settings->smtp_user, $Settings->smtp_pass, $Settings->smtp_port, $Settings->smtp_crypto, $Settings->mailpath, $Settings->timezone, $Settings->setting_id, $Settings->default_email, $Settings->version, $Settings->stripe, $Settings->stripe_secret_key, $Settings->stripe_publishable_key); ?>
     var Settings = <?= json_encode($Settings); ?>;
+    var CustomerDisplay = <?= json_encode($customer_display); ?>;
+    var BillTranslations = {
+        de: {
+            product: 'Produkt',
+            price: 'Preis',
+            qty: 'Menge',
+            subtotal: 'Zwischensumme',
+            total_items: 'Artikel gesamt',
+            total_bill: 'Gesamtbetrag',
+            customer_paid: 'Bezahlt',
+            return_change: 'Rückgeld',
+            total_payable: 'Zu zahlen'
+        },
+        en: {
+            product: 'Product',
+            price: 'Price',
+            qty: 'Qty',
+            subtotal: 'Subtotal',
+            total_items: 'Total Items',
+            total_bill: 'Total Bill',
+            customer_paid: 'Customer Paid',
+            return_change: 'Return (Change)',
+            total_payable: 'Total Payable'
+        }
+    };
 </script>
 
 <script type="text/javascript">
     var count = 1, an = 1, product_tax = 0, invoice_tax = 0, total_discount = 0, total = 0;
 
-    function widthFunctions(e) {
-        var wh = $(window).height(),
-            tT = $('#totalTable').outerHeight(true);
-        $('#bill').css("height", (wh - 30));
-        $('#product-list').css("height", (wh - tT - 30));
+    function getBillLang() {
+        var saved = get('spos_bill_lang');
+        if (saved === 'de' || saved === 'en') {
+            return saved;
+        }
+        return (CustomerDisplay && CustomerDisplay.lang === 'en') ? 'en' : 'de';
     }
-    $(window).bind("resize", widthFunctions);
-    $(window).bind("load", widthFunctions);
+
+    function applyBillLanguage() {
+        var langCode = getBillLang();
+        var t = BillTranslations[langCode] || BillTranslations.de;
+        $('#lbl-product').text(t.product);
+        $('#lbl-price').text(t.price);
+        $('#lbl-qty').text(t.qty);
+        $('#lbl-subtotal').text(t.subtotal);
+        $('#lbl-total-items').text(t.total_items);
+        $('#lbl-total-bill').text(t.total_bill);
+        $('#lbl-customer-paid').text(t.customer_paid);
+        $('#lbl-return-change').text(t.return_change);
+        $('#lbl-total-payable').text(t.total_payable);
+
+        $('#cd-title').text(CustomerDisplay.title || 'FLW');
+        if (langCode === 'en') {
+            $('#cd-heading').text(CustomerDisplay.heading_en || '');
+            $('#cd-message').text(CustomerDisplay.message_en || '');
+        } else {
+            $('#cd-heading').text(CustomerDisplay.heading_de || '');
+            $('#cd-message').text(CustomerDisplay.message_de || '');
+        }
+        $('.lang-btn').removeClass('active');
+        $('#bill-lang-' + langCode).addClass('active');
+    }
+
     $(window).on("storage", function () {
+        applyBillLanguage();
         loadItems();
     });
     $(document).ready(function () {
+        $('.lang-btn').click(function () {
+            var nextLang = $(this).data('lang');
+            if (typeof Storage !== 'undefined') {
+                localStorage.setItem('spos_bill_lang', nextLang);
+            }
+            applyBillLanguage();
+        });
+        applyBillLanguage();
         loadItems();
         window.setInterval(function () {
+            applyBillLanguage();
             loadItems();
         }, 500);
     });

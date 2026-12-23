@@ -5,10 +5,57 @@ class Site extends CI_Model
 {
     private $customerPricesTableReady = false;
     private $salesPaidByColumnReady = false;
+    private $customerDisplayColumnsReady = false;
 
     public function __construct()
     {
         parent::__construct();
+    }
+
+    public function ensureCustomerDisplayColumns()
+    {
+        if ($this->customerDisplayColumnsReady) {
+            return true;
+        }
+        $table = $this->db->dbprefix('settings');
+        $columns = [
+            'customer_display_lang'       => "VARCHAR(10) DEFAULT 'de'",
+            'customer_display_title'      => "VARCHAR(150) DEFAULT 'FLW'",
+            'customer_display_heading_de' => "VARCHAR(255) DEFAULT NULL",
+            'customer_display_message_de' => "TEXT DEFAULT NULL",
+            'customer_display_heading_en' => "VARCHAR(255) DEFAULT NULL",
+            'customer_display_message_en' => "TEXT DEFAULT NULL",
+        ];
+        foreach ($columns as $col => $definition) {
+            if (!$this->db->field_exists($col, 'settings')) {
+                $this->db->query("ALTER TABLE `{$table}` ADD COLUMN `{$col}` {$definition}");
+            }
+        }
+        $this->customerDisplayColumnsReady = true;
+        return true;
+    }
+
+    public function getCustomerDisplaySettings()
+    {
+        $this->ensureCustomerDisplayColumns();
+        $row = $this->db->get_where('settings', ['setting_id' => 1], 1)->row();
+        $defaultHeadingDe = 'Vielen Dank für Ihren Besuch!';
+        $defaultMessageDe = "Bitte besuchen Sie uns bald wieder.\nWenn Sie mit unserem Service zufrieden sind, empfehlen Sie uns gerne weiter. Ansonsten lassen Sie es uns bitte wissen, damit wir uns verbessern können.";
+        $defaultHeadingEn = 'Thank you for your visit!';
+        $defaultMessageEn = "Please come again.\nIf you are happy with our services, please tell your friends, otherwise let us know so that we can improve.";
+
+        $lang = ($row && !empty($row->customer_display_lang) && in_array($row->customer_display_lang, ['de', 'en'], true))
+            ? $row->customer_display_lang
+            : 'de';
+
+        return (object) [
+            'lang'       => $lang,
+            'title'      => ($row && isset($row->customer_display_title) && trim((string) $row->customer_display_title) !== '') ? $row->customer_display_title : 'FLW',
+            'heading_de' => ($row && isset($row->customer_display_heading_de) && trim((string) $row->customer_display_heading_de) !== '') ? $row->customer_display_heading_de : $defaultHeadingDe,
+            'message_de' => ($row && isset($row->customer_display_message_de) && trim((string) $row->customer_display_message_de) !== '') ? $row->customer_display_message_de : $defaultMessageDe,
+            'heading_en' => ($row && isset($row->customer_display_heading_en) && trim((string) $row->customer_display_heading_en) !== '') ? $row->customer_display_heading_en : $defaultHeadingEn,
+            'message_en' => ($row && isset($row->customer_display_message_en) && trim((string) $row->customer_display_message_en) !== '') ? $row->customer_display_message_en : $defaultMessageEn,
+        ];
     }
 
     public function ensureSalesPaidByColumn()
