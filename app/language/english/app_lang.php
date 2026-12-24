@@ -707,6 +707,7 @@ $lang['import_mode_update_desc']              = 'Updates matching product codes 
 $lang['import_qty_mode']                      = 'Stock quantity for existing products:';
 $lang['import_qty_replace']                   = 'Replace existing stock quantity';
 $lang['import_qty_add']                       = 'Add CSV quantity to existing stock';
+$lang['import_qty_keep']                      = 'Keep existing stock unchanged';
 $lang['import_mode_replace']                  = 'Replace entire product list (Delete all & import fresh)';
 $lang['import_mode_replace_desc']             = 'Deletes all current products and imports only the items in this CSV. Past sales and invoices are kept intact.';
 $lang['import_mode_replace_warning']          = 'Warning: All existing products will be permanently deleted and replaced by this CSV file.';

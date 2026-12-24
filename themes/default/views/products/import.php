@@ -46,8 +46,11 @@
                                         <label class="radio-inline" style="margin-right: 15px;">
                                             <input type="radio" name="qty_mode" value="replace" checked="checked"> <?= lang('import_qty_replace'); ?>
                                         </label>
-                                        <label class="radio-inline">
+                                        <label class="radio-inline" style="margin-right: 15px;">
                                             <input type="radio" name="qty_mode" value="add"> <?= lang('import_qty_add'); ?>
+                                        </label>
+                                        <label class="radio-inline">
+                                            <input type="radio" name="qty_mode" value="keep"> <?= lang('import_qty_keep'); ?>
                                         </label>
                                     </div>
                                 </div>

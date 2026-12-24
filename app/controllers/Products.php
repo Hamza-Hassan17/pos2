@@ -471,7 +471,7 @@ class Products extends MY_Controller
                     $import_mode = 'skip';
                 }
                 $qty_mode = strtolower(trim((string) $this->input->post('qty_mode')));
-                if (!in_array($qty_mode, ['replace', 'add'], true)) {
+                if (!in_array($qty_mode, ['replace', 'add', 'keep'], true)) {
                     $qty_mode = 'replace';
                 }
 

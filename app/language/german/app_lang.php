@@ -683,6 +683,7 @@ $lang['import_mode_update_desc']              = 'Aktualisiert übereinstimmende 
 $lang['import_qty_mode']                      = 'Lagerbestand für bestehende Produkte:';
 $lang['import_qty_replace']                   = 'Bestehenden Lagerbestand ersetzen';
 $lang['import_qty_add']                       = 'CSV-Menge zum bestehenden Bestand addieren';
+$lang['import_qty_keep']                      = 'Bestehenden Lagerbestand unverändert lassen';
 $lang['import_mode_replace']                  = 'Gesamte Produktliste ersetzen (Alle löschen & neu importieren)';
 $lang['import_mode_replace_desc']             = 'Löscht alle aktuellen Produkte und importiert nur die Einträge aus dieser CSV. Vergangene Verkäufe und Rechnungen bleiben erhalten.';
 $lang['import_mode_replace_warning']          = 'Warnung: Alle bestehenden Produkte werden dauerhaft gelöscht und durch diese CSV-Datei ersetzt.';

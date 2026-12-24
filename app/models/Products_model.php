@@ -80,13 +80,21 @@ class Products_model extends CI_Model
 
                 $sq_q = $this->db->get_where('product_store_qty', ['product_id' => $existing->id, 'store_id' => $store_id], 1);
                 if ($sq_q->num_rows() > 0) {
-                    $sq_row  = $sq_q->row();
-                    $new_qty = ($qty_mode === 'add') ? ((float) $sq_row->quantity + $qty) : $qty;
-                    $this->db->update(
-                        'product_store_qty',
-                        ['quantity' => $new_qty, 'price' => $price],
-                        ['product_id' => $existing->id, 'store_id' => $store_id]
-                    );
+                    $sq_row = $sq_q->row();
+                    if ($qty_mode === 'keep') {
+                        $this->db->update(
+                            'product_store_qty',
+                            ['price' => $price],
+                            ['product_id' => $existing->id, 'store_id' => $store_id]
+                        );
+                    } else {
+                        $new_qty = ($qty_mode === 'add') ? ((float) $sq_row->quantity + $qty) : $qty;
+                        $this->db->update(
+                            'product_store_qty',
+                            ['quantity' => $new_qty, 'price' => $price],
+                            ['product_id' => $existing->id, 'store_id' => $store_id]
+                        );
+                    }
                 } else {
                     $this->db->insert('product_store_qty', [
                         'product_id' => $existing->id,
