@@ -716,3 +716,6 @@ $lang['csv_file_empty']                       = 'The uploaded CSV file has no pr
 $lang['csv_invalid_columns']                  = 'Invalid column count at row %d (found %d columns, expected 8: Code, Name, Cost, Tax, Price, Category, Store, Quantity).';
 $lang['csv_missing_required']                 = 'Missing product code or name at row %d.';
 $lang['csv_import_summary']                   = 'Products imported successfully. Added: %d, Updated: %d, Skipped: %d.';
+$lang['receipt_footer_settings']              = 'Receipt Footer / Terms & Conditions';
+$lang['receipt_footer_de']                    = 'Receipt Footer (German)';
+$lang['receipt_footer_en']                    = 'Receipt Footer (English)';

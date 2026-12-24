@@ -103,6 +103,9 @@ if ($modal) {
                                 <p>
                                     <?= lang('date') . ': ' . $this->tec->hrld($inv->date); ?> <br>
                                     <?= lang('sale_no_ref') . ': ' . $inv->id; ?><br>
+                                    <?php if (!empty($inv->hold_ref)) { ?>
+                                    <?= lang('reference_note') . ': ' . html_escape($inv->hold_ref); ?><br>
+                                    <?php } ?>
                                 </p>
                                 <div style="clear:both;"></div>
                                 <table class="table table-striped table-condensed">
@@ -136,25 +139,14 @@ if ($modal) {
 
                                         if ($Settings->rounding) {
                                             $round_total = $this->tec->roundNumber($inv->grand_total, $Settings->rounding);
-                                            $rounding    = $this->tec->formatDecimal($round_total - $inv->grand_total); ?>
-                                            <tr>
-                                                <th class="text-left"><?= lang('rounding'); ?></th>
-                                                <th class="text-right"><?= $this->tec->formatMoney($rounding); ?></th>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-left"><?= lang('grand_total'); ?></th>
-                                                <th class="text-right"><?= $this->tec->formatMoney($inv->grand_total + $rounding); ?></th>
-                                            </tr>
-                                            <?php
                                         } else {
-                                            $round_total = $inv->grand_total; ?>
-                                            <tr>
-                                                <th class="text-left"><?= lang('grand_total'); ?></th>
-                                                <th class="text-right"><?= $this->tec->formatMoney($inv->grand_total); ?></th>
-                                            </tr>
-                                            <?php
+                                            $round_total = $inv->grand_total;
                                         }
                                         ?>
+                                        <tr>
+                                            <th class="text-left"><?= lang('grand_total'); ?></th>
+                                            <th class="text-right"><?= $this->tec->formatMoney($round_total); ?></th>
+                                        </tr>
                                     </tfoot>
                                 </table>
                                 <?php
@@ -212,9 +204,11 @@ if ($modal) {
                                 </table>
 
                                 <?= $inv->note ? '<p style="margin-top:10px; text-align: center;">' . $this->tec->decode_html($inv->note) . '</p>' : ''; ?>
-                                <?php if (!empty($store->receipt_footer)) { ?>
+                                <?php
+                                $footer_to_show = isset($receipt_footer_text) ? $receipt_footer_text : (!empty($store->receipt_footer) ? $store->receipt_footer : '');
+                                if (trim((string) $footer_to_show) !== '') { ?>
                                 <div class="well well-sm"  style="margin-top:10px;">
-                                    <div style="text-align: center;"><?= nl2br($store->receipt_footer); ?></div>
+                                    <div style="text-align: center;"><?= nl2br(html_escape($footer_to_show)); ?></div>
                                 </div>
                                 <?php } ?>
                             </div>

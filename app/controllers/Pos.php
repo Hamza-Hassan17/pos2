@@ -212,6 +212,8 @@ class Pos extends MY_Controller
         $this->data['modal']      = false;
         $this->data['payments']   = $this->pos_model->getAllSalePayments($sale_id);
         $this->data['created_by'] = $this->site->getUser($inv->created_by);
+        $this->data['store']      = $this->site->getStoreByID($inv->store_id);
+        $this->data['receipt_footer_text'] = $this->site->getLocalizedReceiptFooter($this->Settings->selected_language, $this->data['store']);
 
         $receipt = $this->load->view($this->theme . 'pos/view', $this->data, true);
         $message = preg_replace('#\<!-- start -->(.+)\<!-- end -->#Usi', '', $receipt);
@@ -1234,8 +1236,9 @@ class Pos extends MY_Controller
         $this->data['payments']   = $this->pos_model->getAllSalePayments($sale_id);
         $this->data['created_by'] = $this->site->getUser($inv->created_by);
         $this->data['printer']    = $this->site->getPrinterByID($this->Settings->printer);
-        $this->data['store']      = $this->site->getStoreByID($inv->store_id);
-        $this->data['page_title'] = lang('invoice');
+        $this->data['store']               = $this->site->getStoreByID($inv->store_id);
+        $this->data['receipt_footer_text'] = $this->site->getLocalizedReceiptFooter($this->Settings->selected_language, $this->data['store']);
+        $this->data['page_title']          = lang('invoice');
         $this->load->view($this->theme . 'pos/' . ($this->Settings->remote_printing != 1 && $this->Settings->print_img ? 'eview' : 'view'), $this->data);
     }
 

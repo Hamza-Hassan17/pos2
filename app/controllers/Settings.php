@@ -481,6 +481,7 @@ class Settings extends MY_Controller
 
         if ($this->form_validation->run() == true) {
             $this->site->ensureCustomerDisplayColumns();
+            $this->site->ensureReceiptFooterColumns();
             $cd_lang = $this->input->post('customer_display_lang') === 'en' ? 'en' : 'de';
             $data = [
                 'site_name'         => DEMO ? 'SimplePOS' : $this->input->post('site_name'),
@@ -563,6 +564,8 @@ class Settings extends MY_Controller
                 'customer_display_message_de' => $this->input->post('customer_display_message_de'),
                 'customer_display_heading_en' => $this->input->post('customer_display_heading_en'),
                 'customer_display_message_en' => $this->input->post('customer_display_message_en'),
+                'receipt_footer_de'           => $this->input->post('receipt_footer_de'),
+                'receipt_footer_en'           => $this->input->post('receipt_footer_en'),
             ];
             if ($this->input->post('smtp_pass')) {
                 $data['smtp_pass'] = $this->input->post('smtp_pass');
@@ -612,6 +615,7 @@ class Settings extends MY_Controller
             $this->data['error']      = (validation_errors()) ? validation_errors() : $this->session->flashdata('error');
             $this->data['settings']         = $this->site->getSettings();
             $this->data['customer_display'] = $this->site->getCustomerDisplaySettings();
+            $this->data['receipt_footer']   = $this->site->getReceiptFooterSettings($this->site->getStoreByID(1));
             $this->data['customers']        = $this->site->getAllCustomers();
             $this->data['categories'] = $this->site->getAllCategories();
             $this->data['printers']   = $this->site->getAllPrinters();

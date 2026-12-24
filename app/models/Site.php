@@ -6,6 +6,7 @@ class Site extends CI_Model
     private $customerPricesTableReady = false;
     private $salesPaidByColumnReady = false;
     private $customerDisplayColumnsReady = false;
+    private $receiptFooterColumnsReady = false;
 
     public function __construct()
     {
@@ -56,6 +57,52 @@ class Site extends CI_Model
             'heading_en' => ($row && isset($row->customer_display_heading_en) && trim((string) $row->customer_display_heading_en) !== '') ? $row->customer_display_heading_en : $defaultHeadingEn,
             'message_en' => ($row && isset($row->customer_display_message_en) && trim((string) $row->customer_display_message_en) !== '') ? $row->customer_display_message_en : $defaultMessageEn,
         ];
+    }
+
+    public function ensureReceiptFooterColumns()
+    {
+        if ($this->receiptFooterColumnsReady) {
+            return true;
+        }
+        $table   = $this->db->dbprefix('settings');
+        $columns = [
+            'receipt_footer_en' => 'TEXT DEFAULT NULL',
+            'receipt_footer_de' => 'TEXT DEFAULT NULL',
+        ];
+        foreach ($columns as $col => $definition) {
+            if (!$this->db->field_exists($col, 'settings')) {
+                $this->db->query("ALTER TABLE `{$table}` ADD COLUMN `{$col}` {$definition}");
+            }
+        }
+        $this->receiptFooterColumnsReady = true;
+        return true;
+    }
+
+    public function getReceiptFooterSettings($store = null)
+    {
+        $this->ensureReceiptFooterColumns();
+        $row       = $this->db->get_where('settings', ['setting_id' => 1], 1)->row();
+        $defaultEn = ($store && isset($store->receipt_footer) && trim((string) $store->receipt_footer) !== '')
+            ? (string) $store->receipt_footer
+            : "Terms And Condition\n-No Exchange No Refund";
+        $defaultDe = "Allgemeine Geschäftsbedingungen\n-Kein Umtausch, keine Rückerstattung";
+
+        $en = ($row && $row->receipt_footer_en !== null) ? (string) $row->receipt_footer_en : $defaultEn;
+        $de = ($row && $row->receipt_footer_de !== null) ? (string) $row->receipt_footer_de : $defaultDe;
+
+        return (object) [
+            'en' => $en,
+            'de' => $de,
+        ];
+    }
+
+    public function getLocalizedReceiptFooter($language = null, $store = null)
+    {
+        $footers = $this->getReceiptFooterSettings($store);
+        if (strtolower((string) $language) === 'german') {
+            return trim((string) $footers->de);
+        }
+        return trim((string) $footers->en);
     }
 
     public function ensureSalesPaidByColumn()

@@ -692,4 +692,7 @@ $lang['csv_file_empty']                       = 'Die hochgeladene CSV-Datei enth
 $lang['csv_invalid_columns']                  = 'Ungültige Spaltenanzahl in Zeile %d (%d Spalten gefunden, 8 erwartet: Code, Name, Einkaufspreis, Steuer, Preis, Kategorie, Filiale, Menge).';
 $lang['csv_missing_required']                 = 'Fehlender Produktcode oder Produktname in Zeile %d.';
 $lang['csv_import_summary']                   = 'Produkte erfolgreich importiert. Hinzugefügt: %d, Aktualisiert: %d, Übersprungen: %d.';
+$lang['receipt_footer_settings']              = 'Beleg-Fußzeile / Geschäftsbedingungen';
+$lang['receipt_footer_de']                    = 'Beleg-Fußzeile (Deutsch)';
+$lang['receipt_footer_en']                    = 'Beleg-Fußzeile (Englisch)';
 
