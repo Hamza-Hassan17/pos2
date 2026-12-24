@@ -23,6 +23,20 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="import_customer_id"><?= lang('import_customer'); ?></label>
+                        <?php
+                        $cust_opts = ['0' => lang('import_customer_default')];
+                        if (!empty($customers)) {
+                            foreach ($customers as $c) {
+                                $cust_opts[$c->id] = $c->name;
+                            }
+                        }
+                        echo form_dropdown('customer_id', $cust_opts, set_value('customer_id', '0'), 'class="form-control select2" id="import_customer_id" style="width:100%; max-width:420px;"');
+                        ?>
+                        <div class="inline-help text-muted" style="font-size: 12px; margin-top: 4px;"><?= lang('import_customer_tip'); ?></div>
+                    </div>
+
+                    <div class="form-group">
                         <label><?= lang('import_mode'); ?></label>
                         <div class="panel panel-default" style="margin-bottom: 10px;">
                             <div class="panel-body" style="padding: 12px 15px;">

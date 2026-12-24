@@ -474,6 +474,10 @@ class Products extends MY_Controller
                 if (!in_array($qty_mode, ['replace', 'add', 'keep'], true)) {
                     $qty_mode = 'replace';
                 }
+                $customer_id = (int) $this->input->post('customer_id');
+                if ($customer_id < 0) {
+                    $customer_id = 0;
+                }
 
                 $this->load->library('upload');
 
@@ -593,7 +597,7 @@ class Products extends MY_Controller
                     ];
                 }
 
-                $result = $this->products_model->import_products($rows, $import_mode, $qty_mode);
+                $result = $this->products_model->import_products($rows, $import_mode, $qty_mode, $customer_id);
                 if ($result !== false) {
                     $msg = sprintf(
                         lang('csv_import_summary'),
@@ -612,6 +616,7 @@ class Products extends MY_Controller
 
         $this->data['error']      = (validation_errors() ? validation_errors() : $this->session->flashdata('error'));
         $this->data['categories'] = $this->site->getAllCategories();
+        $this->data['customers']  = $this->site->getAllCustomers();
         $this->data['page_title'] = lang('import_products');
         $bc                       = [['link' => site_url('products'), 'page' => lang('products')], ['link' => '#', 'page' => lang('import_products')]];
         $meta                     = ['page_title' => lang('import_products'), 'bc' => $bc];

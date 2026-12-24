@@ -37,8 +37,13 @@ class Products_model extends CI_Model
         return $this->import_products($rows, 'skip', 'replace') !== false;
     }
 
-    public function import_products($rows = [], $mode = 'skip', $qty_mode = 'replace')
+    public function import_products($rows = [], $mode = 'skip', $qty_mode = 'replace', $customer_id = 0)
     {
+        $customer_id = (int) $customer_id;
+        if ($customer_id > 0) {
+            $this->site->ensureCustomerPricesTable();
+        }
+
         $this->db->trans_start();
 
         if ($mode === 'replace') {
@@ -73,25 +78,27 @@ class Products_model extends CI_Model
                     'cost'        => $product['cost'],
                     'tax'         => $product['tax'],
                     'tax_method'  => isset($product['tax_method']) ? $product['tax_method'] : 0,
-                    'price'       => $product['price'],
                     'category_id' => $product['category_id'],
                 ];
+                if ($customer_id <= 0) {
+                    $update_data['price'] = $product['price'];
+                }
                 $this->db->update('products', $update_data, ['id' => $existing->id]);
 
                 $sq_q = $this->db->get_where('product_store_qty', ['product_id' => $existing->id, 'store_id' => $store_id], 1);
                 if ($sq_q->num_rows() > 0) {
-                    $sq_row = $sq_q->row();
-                    if ($qty_mode === 'keep') {
+                    $sq_row    = $sq_q->row();
+                    $sq_update = [];
+                    if ($customer_id <= 0) {
+                        $sq_update['price'] = $price;
+                    }
+                    if ($qty_mode !== 'keep') {
+                        $sq_update['quantity'] = ($qty_mode === 'add') ? ((float) $sq_row->quantity + $qty) : $qty;
+                    }
+                    if (!empty($sq_update)) {
                         $this->db->update(
                             'product_store_qty',
-                            ['price' => $price],
-                            ['product_id' => $existing->id, 'store_id' => $store_id]
-                        );
-                    } else {
-                        $new_qty = ($qty_mode === 'add') ? ((float) $sq_row->quantity + $qty) : $qty;
-                        $this->db->update(
-                            'product_store_qty',
-                            ['quantity' => $new_qty, 'price' => $price],
+                            $sq_update,
                             ['product_id' => $existing->id, 'store_id' => $store_id]
                         );
                     }
@@ -100,8 +107,12 @@ class Products_model extends CI_Model
                         'product_id' => $existing->id,
                         'store_id'   => $store_id,
                         'quantity'   => $qty,
-                        'price'      => $price,
+                        'price'      => $customer_id <= 0 ? $price : (float) $existing->price,
                     ]);
+                }
+
+                if ($customer_id > 0) {
+                    $this->upsertCustomerPrice($existing->id, $customer_id, $price);
                 }
 
                 $updated++;
@@ -114,6 +125,9 @@ class Products_model extends CI_Model
                     'quantity'   => $qty,
                     'price'      => $price,
                 ]);
+                if ($customer_id > 0) {
+                    $this->upsertCustomerPrice($product_id, $customer_id, $price);
+                }
                 $added++;
             }
         }
@@ -129,6 +143,25 @@ class Products_model extends CI_Model
             'updated' => $updated,
             'skipped' => $skipped,
         ];
+    }
+
+    public function upsertCustomerPrice($product_id, $customer_id, $price)
+    {
+        $product_id  = (int) $product_id;
+        $customer_id = (int) $customer_id;
+        if ($product_id <= 0 || $customer_id <= 0 || !is_numeric($price)) {
+            return false;
+        }
+        $this->site->ensureCustomerPricesTable();
+        $q = $this->db->get_where('product_customer_prices', ['product_id' => $product_id, 'customer_id' => $customer_id], 1);
+        if ($q && $q->num_rows() > 0) {
+            return $this->db->update('product_customer_prices', ['price' => $price], ['product_id' => $product_id, 'customer_id' => $customer_id]);
+        }
+        return $this->db->insert('product_customer_prices', [
+            'product_id'  => $product_id,
+            'customer_id' => $customer_id,
+            'price'       => $price,
+        ]);
     }
 
 

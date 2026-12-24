@@ -694,5 +694,9 @@ $lang['csv_missing_required']                 = 'Fehlender Produktcode oder Prod
 $lang['csv_import_summary']                   = 'Produkte erfolgreich importiert. Hinzugefügt: %d, Aktualisiert: %d, Übersprungen: %d.';
 $lang['receipt_footer_settings']              = 'Beleg-Fußzeile / Geschäftsbedingungen';
 $lang['receipt_footer_de']                    = 'Beleg-Fußzeile (Deutsch)';
-$lang['receipt_footer_en']                    = 'Beleg-Fußzeile (Englisch)';
+$lang['receipt_footer_en']                    = 'Beleg-Fußzeile Text (Englisch)';
+$lang['receipt_footer_auto_tip']              = 'Auf Englisch eingeben — wird auf Belegen automatisch ins Deutsche (oder jede andere gewählte Sprache) übersetzt.';
+$lang['import_customer']                      = 'Preise für Kunde übernehmen';
+$lang['import_customer_default']              = 'Standard- / Basispreis (Alle Kunden)';
+$lang['import_customer_tip']                  = 'Wählen Sie einen Kunden (z. B. GH oder EZ), um die CSV-Preise speziell für diesen Kunden zu importieren, ohne die Preise anderer Kunden zu überschreiben.';
 

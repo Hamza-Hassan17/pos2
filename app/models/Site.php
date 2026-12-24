@@ -66,8 +66,9 @@ class Site extends CI_Model
         }
         $table   = $this->db->dbprefix('settings');
         $columns = [
-            'receipt_footer_en' => 'TEXT DEFAULT NULL',
-            'receipt_footer_de' => 'TEXT DEFAULT NULL',
+            'receipt_footer_en'           => 'TEXT DEFAULT NULL',
+            'receipt_footer_de'           => 'TEXT DEFAULT NULL',
+            'receipt_footer_translations' => 'TEXT DEFAULT NULL',
         ];
         foreach ($columns as $col => $definition) {
             if (!$this->db->field_exists($col, 'settings')) {
@@ -85,24 +86,124 @@ class Site extends CI_Model
         $defaultEn = ($store && isset($store->receipt_footer) && trim((string) $store->receipt_footer) !== '')
             ? (string) $store->receipt_footer
             : "Terms And Condition\n-No Exchange No Refund";
-        $defaultDe = "Allgemeine Geschäftsbedingungen\n-Kein Umtausch, keine Rückerstattung";
 
         $en = ($row && $row->receipt_footer_en !== null) ? (string) $row->receipt_footer_en : $defaultEn;
-        $de = ($row && $row->receipt_footer_de !== null) ? (string) $row->receipt_footer_de : $defaultDe;
 
         return (object) [
             'en' => $en,
-            'de' => $de,
         ];
     }
 
     public function getLocalizedReceiptFooter($language = null, $store = null)
     {
-        $footers = $this->getReceiptFooterSettings($store);
-        if (strtolower((string) $language) === 'german') {
-            return trim((string) $footers->de);
+        $footers    = $this->getReceiptFooterSettings($store);
+        $sourceText = trim((string) $footers->en);
+        if ($sourceText === '') {
+            return '';
         }
-        return trim((string) $footers->en);
+
+        $langKey = strtolower(trim((string) $language));
+        $langMap = [
+            'english'              => 'en',
+            'german'               => 'de',
+            'arabic'               => 'ar',
+            'french'               => 'fr',
+            'indonesian'           => 'id',
+            'portuguese-brazilian' => 'pt',
+            'spanish'              => 'es',
+        ];
+        $targetIso = isset($langMap[$langKey]) ? $langMap[$langKey] : 'en';
+        if ($targetIso === 'en') {
+            return $sourceText;
+        }
+
+        $hash  = md5($sourceText);
+        $row   = $this->db->get_where('settings', ['setting_id' => 1], 1)->row();
+        $cache = [];
+        if ($row && !empty($row->receipt_footer_translations)) {
+            $decoded = json_decode((string) $row->receipt_footer_translations, true);
+            if (is_array($decoded) && isset($decoded['hash']) && $decoded['hash'] === $hash) {
+                $cache = $decoded;
+                if (!empty($cache[$targetIso])) {
+                    return (string) $cache[$targetIso];
+                }
+            }
+        }
+
+        $translated = $this->_translateTextAuto($sourceText, 'en', $targetIso);
+        if ($translated !== null && trim($translated) !== '') {
+            $translated = trim($translated);
+            $cache['hash']      = $hash;
+            $cache[$targetIso]  = $translated;
+            $this->db->update('settings', ['receipt_footer_translations' => json_encode($cache)], ['setting_id' => 1]);
+            return $translated;
+        }
+
+        if ($targetIso === 'de' && strcasecmp(str_replace("\r\n", "\n", $sourceText), "Terms And Condition\n-No Exchange No Refund") === 0) {
+            return "Allgemeine Geschäftsbedingungen\n-Kein Umtausch, keine Rückerstattung";
+        }
+
+        return $sourceText;
+    }
+
+    private function _httpGetSimple($url)
+    {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0');
+            $resp = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            return ($code === 200 && is_string($resp) && $resp !== '') ? $resp : null;
+        }
+        $ctx = stream_context_create([
+            'http' => [
+                'method'  => 'GET',
+                'timeout' => 5,
+                'header'  => "User-Agent: Mozilla/5.0\r\n",
+            ],
+            'ssl' => [
+                'verify_peer'      => false,
+                'verify_peer_name' => false,
+            ],
+        ]);
+        $resp = @file_get_contents($url, false, $ctx);
+        return (is_string($resp) && $resp !== '') ? $resp : null;
+    }
+
+    private function _translateTextAuto($text, $sourceIso, $targetIso)
+    {
+        $url  = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' . rawurlencode($sourceIso) . '&tl=' . rawurlencode($targetIso) . '&dt=t&q=' . rawurlencode($text);
+        $resp = $this->_httpGetSimple($url);
+        if ($resp !== null) {
+            $json = json_decode($resp, true);
+            if (is_array($json) && isset($json[0]) && is_array($json[0])) {
+                $out = '';
+                foreach ($json[0] as $seg) {
+                    if (is_array($seg) && isset($seg[0]) && is_string($seg[0])) {
+                        $out .= $seg[0];
+                    }
+                }
+                if (trim($out) !== '') {
+                    return $out;
+                }
+            }
+        }
+
+        $mmUrl  = 'https://api.mymemory.translated.net/get?q=' . rawurlencode($text) . '&langpair=' . rawurlencode($sourceIso . '|' . $targetIso);
+        $mmResp = $this->_httpGetSimple($mmUrl);
+        if ($mmResp !== null) {
+            $mmJson = json_decode($mmResp, true);
+            if (is_array($mmJson) && isset($mmJson['responseData']['translatedText']) && is_string($mmJson['responseData']['translatedText'])) {
+                return html_entity_decode($mmJson['responseData']['translatedText'], ENT_QUOTES, 'UTF-8');
+            }
+        }
+
+        return null;
     }
 
     public function ensureSalesPaidByColumn()

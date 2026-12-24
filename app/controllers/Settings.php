@@ -564,8 +564,8 @@ class Settings extends MY_Controller
                 'customer_display_message_de' => $this->input->post('customer_display_message_de'),
                 'customer_display_heading_en' => $this->input->post('customer_display_heading_en'),
                 'customer_display_message_en' => $this->input->post('customer_display_message_en'),
-                'receipt_footer_de'           => $this->input->post('receipt_footer_de'),
                 'receipt_footer_en'           => $this->input->post('receipt_footer_en'),
+                'receipt_footer_translations' => null,
             ];
             if ($this->input->post('smtp_pass')) {
                 $data['smtp_pass'] = $this->input->post('smtp_pass');

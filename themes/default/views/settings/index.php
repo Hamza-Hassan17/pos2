@@ -674,16 +674,11 @@
                                 <div class="col-md-12">
                                     <div class="well well-sm">
                                         <h4><?= lang('receipt_footer_settings'); ?></h4>
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <?= lang('receipt_footer_de', 'receipt_footer_de'); ?>
-                                                <?= form_textarea('receipt_footer_de', set_value('receipt_footer_de', $receipt_footer->de), 'class="form-control" rows="3" id="receipt_footer_de"'); ?>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
+                                        <div class="col-md-12">
                                             <div class="form-group">
                                                 <?= lang('receipt_footer_en', 'receipt_footer_en'); ?>
                                                 <?= form_textarea('receipt_footer_en', set_value('receipt_footer_en', $receipt_footer->en), 'class="form-control" rows="3" id="receipt_footer_en"'); ?>
+                                                <small class="text-muted"><?= lang('receipt_footer_auto_tip'); ?></small>
                                             </div>
                                         </div>
                                         <div class="clearfix"></div>
