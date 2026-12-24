@@ -450,129 +450,166 @@ class Products extends MY_Controller
     //         $this->page_construct('products/import', $this->data, $meta);
     //     }
     // }
-public function import()
-{
-    if (!$this->Admin) {
-        $this->session->set_flashdata('error', lang('access_denied'));
-        redirect('pos');
-    }
-    $this->load->helper('security');
-    $this->form_validation->set_rules('userfile', lang('upload_file'), 'xss_clean');
-
-    if ($this->form_validation->run() == true) {
-        if (DEMO) {
-            $this->session->set_flashdata('warning', lang('disabled_in_demo'));
+    public function import()
+    {
+        if (!$this->Admin) {
+            $this->session->set_flashdata('error', lang('access_denied'));
             redirect('pos');
         }
+        $this->load->helper('security');
+        $this->form_validation->set_rules('userfile', lang('upload_file'), 'xss_clean');
 
-        if (isset($_FILES['userfile'])) {
-            $this->load->library('upload');
-
-            $config['upload_path']   = 'uploads/';
-            $config['allowed_types'] = 'csv';
-            $config['max_size']      = '500';
-            $config['overwrite']     = true;
-
-            $this->upload->initialize($config);
-
-            if (!$this->upload->do_upload()) {
-                $error = $this->upload->display_errors();
-                $this->session->set_flashdata('error', $error);
-                redirect('products/import');
+        if ($this->form_validation->run() == true) {
+            if (DEMO) {
+                $this->session->set_flashdata('warning', lang('disabled_in_demo'));
+                redirect('pos');
             }
 
-            $csv = $this->upload->file_name;
-
-            $arrResult = [];
-            $handle    = fopen('uploads/' . $csv, 'r');
-            if ($handle) {
-                while (($row = fgetcsv($handle, 1000, ',')) !== false) {
-                    $arrResult[] = $row;
+            if (isset($_FILES['userfile'])) {
+                $import_mode = strtolower(trim((string) $this->input->post('import_mode')));
+                if (!in_array($import_mode, ['skip', 'update', 'replace'], true)) {
+                    $import_mode = 'skip';
                 }
-                fclose($handle);
-            }
-            array_shift($arrResult);  // Skip the header row
-
-            $keys = ['code', 'name', 'cost', 'tax', 'price', 'category', 'store', 'quantity'];
-
-            $final = [];
-            foreach ($arrResult as $key => $value) {
-                $final[] = array_combine($keys, $value);
-            }
-
-            if (sizeof($final) > 1001) {
-                $this->session->set_flashdata('error', lang('more_than_allowed'));
-                redirect('products/import');
-            }
-
-            $data = [];  // Data for `tec_products` table
-            $product_store_qty_data = [];  // Data for `tec_product_store_qty` table
-
-            foreach ($final as $csv_pr) {
-                $csv_pr['code']     = trim((string) $csv_pr['code']);
-                $csv_pr['name']     = trim((string) $csv_pr['name']);
-                $csv_pr['cost']     = str_replace(',', '.', trim((string) $csv_pr['cost']));
-                $csv_pr['tax']      = str_replace(',', '.', trim((string) $csv_pr['tax']));
-                $csv_pr['price']    = str_replace(',', '.', trim((string) $csv_pr['price']));
-                $csv_pr['category'] = trim((string) $csv_pr['category']);
-                $csv_pr['store']    = trim((string) $csv_pr['store']);
-                $csv_pr['quantity'] = str_replace(',', '.', trim((string) $csv_pr['quantity']));
-
-                if ($this->products_model->getProductByCode($csv_pr['code'])) {
-                    $this->session->set_flashdata('error', lang('check_product_code') . ' (' . $csv_pr['code'] . '). ' . lang('code_already_exist'));
-                    redirect('products/import');
+                $qty_mode = strtolower(trim((string) $this->input->post('qty_mode')));
+                if (!in_array($qty_mode, ['replace', 'add'], true)) {
+                    $qty_mode = 'replace';
                 }
-                if (!is_numeric($csv_pr['cost']) || !is_numeric($csv_pr['tax']) || !is_numeric($csv_pr['quantity']) || !is_numeric($csv_pr['price'])) {
-                    $this->session->set_flashdata('error', lang('invalid_numeric_value'));
-                    redirect('products/import');
-                }
-                if (!($category = $this->site->getCategoryByCode($csv_pr['category']))) {
-                    $this->session->set_flashdata('error', lang('check_category') . ' (' . $csv_pr['category'] . '). ' . lang('category_x_exist'));
+
+                $this->load->library('upload');
+
+                $config['upload_path']   = 'uploads/';
+                $config['allowed_types'] = 'csv';
+                $config['max_size']      = '500';
+                $config['overwrite']     = true;
+
+                $this->upload->initialize($config);
+
+                if (!$this->upload->do_upload()) {
+                    $error = $this->upload->display_errors();
+                    $this->session->set_flashdata('error', $error);
                     redirect('products/import');
                 }
 
-                // Prepare product data for the `tec_products` table
-                $data[] = [
-                    'type'        => 'standard',
-                    'code'        => $csv_pr['code'],
-                    'name'        => $csv_pr['name'],
-                    'cost'        => $csv_pr['cost'],
-                    'tax'         => $csv_pr['tax'],
-                    'tax_method'  => 0,
-                    'price'       => $csv_pr['price'],
-                    'category_id' => $category->id,
-                ];
+                $csv = $this->upload->file_name;
 
-                // Prepare data for `tec_product_store_qty` table
-                // $store = $this->site->getStoreByCode($csv_pr['store']);  // Get store ID by store code
-       
-                    $product_store_qty_data[] = [
-                        'store_id'   => $csv_pr['store'],
-                        'quantity'   => $csv_pr['quantity'],
-                        'price'      => $csv_pr['price'],
+                $arrResult = [];
+                $handle    = fopen('uploads/' . $csv, 'r');
+                if ($handle) {
+                    $row_idx = 0;
+                    while (($row = fgetcsv($handle, 2000, ',')) !== false) {
+                        if ($row_idx === 0 && isset($row[0])) {
+                            $row[0] = preg_replace('/^\xEF\xBB\xBF/', '', $row[0]);
+                        }
+                        $row_idx++;
+                        $is_blank = true;
+                        foreach ($row as $cell) {
+                            if (trim((string) $cell) !== '') {
+                                $is_blank = false;
+                                break;
+                            }
+                        }
+                        if (!$is_blank) {
+                            $arrResult[] = $row;
+                        }
+                    }
+                    fclose($handle);
+                }
+                array_shift($arrResult); // Skip the header row
+
+                if (empty($arrResult)) {
+                    $this->session->set_flashdata('error', lang('csv_file_empty'));
+                    redirect('products/import');
+                }
+
+                $keys  = ['code', 'name', 'cost', 'tax', 'price', 'category', 'store', 'quantity'];
+                $final = [];
+                foreach ($arrResult as $idx => $value) {
+                    if (count($value) !== 8) {
+                        $this->session->set_flashdata('error', sprintf(lang('csv_invalid_columns'), $idx + 2, count($value)));
+                        redirect('products/import');
+                    }
+                    $final[] = array_combine($keys, $value);
+                }
+
+                if (sizeof($final) > 1001) {
+                    $this->session->set_flashdata('error', lang('more_than_allowed'));
+                    redirect('products/import');
+                }
+
+                $all_categories  = $this->site->getAllCategories();
+                $cat_by_code     = [];
+                $cat_by_name     = [];
+                if (is_array($all_categories)) {
+                    foreach ($all_categories as $c) {
+                        $cat_by_code[strtolower(trim((string) $c->code))] = $c;
+                        $cat_by_name[strtolower(trim((string) $c->name))] = $c;
+                    }
+                }
+
+                $rows = [];
+                foreach ($final as $idx => $csv_pr) {
+                    $line_no            = $idx + 2;
+                    $csv_pr['code']     = trim((string) $csv_pr['code']);
+                    $csv_pr['name']     = trim((string) $csv_pr['name']);
+                    $csv_pr['cost']     = str_replace(',', '.', trim((string) $csv_pr['cost']));
+                    $csv_pr['tax']      = str_replace(',', '.', trim((string) $csv_pr['tax']));
+                    $csv_pr['price']    = str_replace(',', '.', trim((string) $csv_pr['price']));
+                    $csv_pr['category'] = trim((string) $csv_pr['category']);
+                    $csv_pr['store']    = trim((string) $csv_pr['store']);
+                    $csv_pr['quantity'] = str_replace(',', '.', trim((string) $csv_pr['quantity']));
+
+                    if ($csv_pr['code'] === '' || $csv_pr['name'] === '') {
+                        $this->session->set_flashdata('error', sprintf(lang('csv_missing_required'), $line_no));
+                        redirect('products/import');
+                    }
+                    if (!is_numeric($csv_pr['cost']) || !is_numeric($csv_pr['tax']) || !is_numeric($csv_pr['quantity']) || !is_numeric($csv_pr['price'])) {
+                        $this->session->set_flashdata('error', lang('invalid_numeric_value') . ' (Row ' . $line_no . ')');
+                        redirect('products/import');
+                    }
+
+                    $cat_key  = strtolower($csv_pr['category']);
+                    $category = isset($cat_by_code[$cat_key]) ? $cat_by_code[$cat_key] : (isset($cat_by_name[$cat_key]) ? $cat_by_name[$cat_key] : null);
+                    if (!$category) {
+                        $this->session->set_flashdata('error', lang('check_category') . ' (' . $csv_pr['category'] . '). ' . lang('category_x_exist'));
+                        redirect('products/import');
+                    }
+
+                    $store_id = ($csv_pr['store'] !== '' && is_numeric($csv_pr['store']) && (int) $csv_pr['store'] > 0) ? (int) $csv_pr['store'] : 1;
+
+                    $rows[] = [
+                        'product'  => [
+                            'type'        => 'standard',
+                            'code'        => $csv_pr['code'],
+                            'name'        => $csv_pr['name'],
+                            'cost'        => $csv_pr['cost'],
+                            'tax'         => $csv_pr['tax'],
+                            'tax_method'  => 0,
+                            'price'       => $csv_pr['price'],
+                            'category_id' => $category->id,
+                        ],
+                        'store_id' => $store_id,
+                        'quantity' => $csv_pr['quantity'],
+                        'price'    => $csv_pr['price'],
                     ];
-            
-                    // $this->session->set_flashdata('error', lang('check_store') . ' (' . $csv_pr['store'] . '). ' . lang('store_x_exist'));
-                    // redirect('products/import');
-                
-            }
+                }
 
-            // Insert data into `tec_products` and `tec_product_store_qty` tables
-            if ($this->products_model->add_products($data, $product_store_qty_data)) {
-                $this->session->set_flashdata('message', lang('products_added'));
-                redirect('products');
-            } else {
-                $this->session->set_flashdata('error', lang('error_adding_products'));
-                redirect('products/import');
+                $result = $this->products_model->import_products($rows, $import_mode, $qty_mode);
+                if ($result !== false) {
+                    $msg = sprintf(
+                        lang('csv_import_summary'),
+                        (int) $result['added'],
+                        (int) $result['updated'],
+                        (int) $result['skipped']
+                    );
+                    $this->session->set_flashdata('message', $msg);
+                    redirect('products');
+                } else {
+                    $this->session->set_flashdata('error', lang('error_adding_products'));
+                    redirect('products/import');
+                }
             }
         }
-    }
 
-    // Handle form validation failure
-    if ($this->form_validation->run() == true) {
-        $this->session->set_flashdata('message', lang('products_added'));
-        redirect('products');
-    } else {
         $this->data['error']      = (validation_errors() ? validation_errors() : $this->session->flashdata('error'));
         $this->data['categories'] = $this->site->getAllCategories();
         $this->data['page_title'] = lang('import_products');
@@ -580,7 +617,23 @@ public function import()
         $meta                     = ['page_title' => lang('import_products'), 'bc' => $bc];
         $this->page_construct('products/import', $this->data, $meta);
     }
-}
+
+    public function sample_csv()
+    {
+        if (!$this->Admin) {
+            $this->session->set_flashdata('error', lang('access_denied'));
+            redirect('pos');
+        }
+        $categories = $this->site->getAllCategories();
+        $sampleCat  = (!empty($categories) && !empty($categories[0]->code)) ? $categories[0]->code : 'Tasche';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="sample_products.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Code', 'Name', 'Cost', 'Tax', 'Price', 'Category', 'Store', 'Quantity']);
+        fputcsv($out, ['PR-001', 'Sample Product 1', '14.50', '19', '29.90', $sampleCat, '1', '20']);
+        fclose($out);
+        exit;
+    }
     public function index()
     {
         $stores = $this->site->getAllStores();

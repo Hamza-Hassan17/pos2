@@ -18,34 +18,109 @@ class Products_model extends CI_Model
     //     return false;
     // }
     
-      public function add_products($data, $product_store_qty_data = [])
+    public function add_products($data, $product_store_qty_data = [])
     {
-        // Start transaction to ensure data integrity
-        $this->db->trans_start();
-
-        // Insert data into `tec_products` table
-      if ($this->db->insert_batch('tec_products', $data)) {
-        
-        // Get the last inserted product ID for batch insert
-        $inserted_ids = $this->db->insert_id();  // Get the first product ID
-
-        // Loop through each product and match the store quantities accordingly
-        foreach ($product_store_qty_data as $index => $store_qty_data) {
-            // Ensure each store quantity is assigned to the correct product ID from the batch insert
-            $store_qty_data['product_id'] = $inserted_ids + $index; // Adjust ID according to batch insertion
-            $this->db->insert('tec_product_store_qty', $store_qty_data);
+        $rows = [];
+        foreach ($data as $index => $product) {
+            $sq = isset($product_store_qty_data[$index]) ? $product_store_qty_data[$index] : [
+                'store_id' => 1,
+                'quantity' => 0,
+                'price'    => isset($product['price']) ? $product['price'] : 0,
+            ];
+            $rows[] = [
+                'product'  => $product,
+                'store_id' => (int) $sq['store_id'],
+                'quantity' => (float) $sq['quantity'],
+                'price'    => (float) $sq['price'],
+            ];
         }
+        return $this->import_products($rows, 'skip', 'replace') !== false;
     }
 
-        // Complete the transaction
+    public function import_products($rows = [], $mode = 'skip', $qty_mode = 'replace')
+    {
+        $this->db->trans_start();
+
+        if ($mode === 'replace') {
+            $this->db->empty_table('product_store_qty');
+            $this->db->empty_table('combo_items');
+            if ($this->db->table_exists('product_customer_prices')) {
+                $this->db->empty_table('product_customer_prices');
+            }
+            $this->db->empty_table('products');
+        }
+
+        $added   = 0;
+        $updated = 0;
+        $skipped = 0;
+
+        foreach ($rows as $row) {
+            $product  = $row['product'];
+            $store_id = (int) $row['store_id'];
+            $qty      = (float) $row['quantity'];
+            $price    = (float) $row['price'];
+
+            $existing = $this->getProductByCode($product['code']);
+
+            if ($existing) {
+                if ($mode === 'skip') {
+                    $skipped++;
+                    continue;
+                }
+
+                $update_data = [
+                    'name'        => $product['name'],
+                    'cost'        => $product['cost'],
+                    'tax'         => $product['tax'],
+                    'tax_method'  => isset($product['tax_method']) ? $product['tax_method'] : 0,
+                    'price'       => $product['price'],
+                    'category_id' => $product['category_id'],
+                ];
+                $this->db->update('products', $update_data, ['id' => $existing->id]);
+
+                $sq_q = $this->db->get_where('product_store_qty', ['product_id' => $existing->id, 'store_id' => $store_id], 1);
+                if ($sq_q->num_rows() > 0) {
+                    $sq_row  = $sq_q->row();
+                    $new_qty = ($qty_mode === 'add') ? ((float) $sq_row->quantity + $qty) : $qty;
+                    $this->db->update(
+                        'product_store_qty',
+                        ['quantity' => $new_qty, 'price' => $price],
+                        ['product_id' => $existing->id, 'store_id' => $store_id]
+                    );
+                } else {
+                    $this->db->insert('product_store_qty', [
+                        'product_id' => $existing->id,
+                        'store_id'   => $store_id,
+                        'quantity'   => $qty,
+                        'price'      => $price,
+                    ]);
+                }
+
+                $updated++;
+            } else {
+                $this->db->insert('products', $product);
+                $product_id = $this->db->insert_id();
+                $this->db->insert('product_store_qty', [
+                    'product_id' => $product_id,
+                    'store_id'   => $store_id,
+                    'quantity'   => $qty,
+                    'price'      => $price,
+                ]);
+                $added++;
+            }
+        }
+
         $this->db->trans_complete();
 
-        // Check if transaction was successful
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             return false;
         }
 
-        return true;
+        return [
+            'added'   => $added,
+            'updated' => $updated,
+            'skipped' => $skipped,
+        ];
     }
 
 
